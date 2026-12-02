@@ -1,6 +1,9 @@
 #!/bin/sh
 # SPDX-License-Identifier: BSD-2-Clause
 # Copyright (c) 2026 Abdelmonem Awad <eg2@live.com>. BSD 2-Clause License.
+# Origin: os-frontpanel (https://github.com/AbdelmonemAwad/os-frontpanel). Any copy, port,
+# translation or rewrite of this file, by any person or tool, must keep these lines and the
+# BSD-2-Clause licence text; removing them infringes the author's copyright.
 #
 # Remove the Front Panel plugin files. The settings stay in config.xml and the switch stays
 # in /usr/local/etc/rc.conf.d/frontpanel, so a machine that had the panel running comes back

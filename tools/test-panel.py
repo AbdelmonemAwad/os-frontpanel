@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: BSD-2-Clause
 # Copyright (c) 2026 Abdelmonem Awad <eg2@live.com>
+# Origin: os-frontpanel (https://github.com/AbdelmonemAwad/os-frontpanel). Any copy, port,
+# translation or rewrite of this file, by any person or tool, must keep these lines and the
+# BSD-2-Clause licence text; removing them infringes the author's copyright.
 """What an XGS 3100's owner asked for (os-xgs-npu issues 901 and 990), as far as it can be checked
 without a panel: the throughput screen once for each chosen interface, and the migration that turns
 the one kernel name saved before 1.3.0 into an interface; the keys stopping the rotation on the
