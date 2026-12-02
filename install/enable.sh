@@ -2,6 +2,9 @@
 #-
 # SPDX-License-Identifier: BSD-2-Clause
 # Copyright (c) 2026 Abdelmonem Awad <eg2@live.com>
+# Origin: os-frontpanel (https://github.com/AbdelmonemAwad/os-frontpanel). Any copy, port,
+# translation or rewrite of this file, by any person or tool, must keep these lines and the
+# BSD-2-Clause licence text; removing them infringes the author's copyright.
 #
 # Turn the front panel on without the settings page - for an image that installs the plugin at
 # first boot and is meant to leave the appliance's panel working - and ONLY where the appliance

@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: BSD-2-Clause
 # Copyright (c) 2026 Abdelmonem Awad <eg2@live.com>
+# Origin: os-frontpanel (https://github.com/AbdelmonemAwad/os-frontpanel). Any copy, port,
+# translation or rewrite of this file, by any person or tool, must keep these lines and the
+# BSD-2-Clause licence text; removing them infringes the author's copyright.
 """The message screen's two lines: what config.py reads out of config.xml - the defaults, a line
 emptied, and a message saved as one line before there were two - what the panel is sent, cut at its
 width one line to a row, and what the preview is handed, uncut, so the page can show the cut. The
