@@ -1753,6 +1753,7 @@ def main(argv):
         signal.signal(signal.SIGTERM, _on_term)
         signal.signal(signal.SIGINT, _on_term)
         ensure_dirs()
+        log('frontpanel.py, from os-frontpanel (https://github.com/AbdelmonemAwad/os-frontpanel)')
         Client(config.settings()).run()
         return 0
 
