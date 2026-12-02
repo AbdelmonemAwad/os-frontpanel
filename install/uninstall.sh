@@ -1,5 +1,6 @@
 #!/bin/sh
-# Copyright (C) 2026 Abdelmonem Awad <eg2@live.com>. BSD 2-Clause License.
+# SPDX-License-Identifier: BSD-2-Clause
+# Copyright (c) 2026 Abdelmonem Awad <eg2@live.com>. BSD 2-Clause License.
 #
 # Remove the Front Panel plugin files. The settings stay in config.xml and the switch stays
 # in /usr/local/etc/rc.conf.d/frontpanel, so a machine that had the panel running comes back
