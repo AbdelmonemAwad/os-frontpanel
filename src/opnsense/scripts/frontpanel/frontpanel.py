@@ -1,5 +1,6 @@
 #!/usr/local/bin/python3
 """
+    SPDX-License-Identifier: BSD-2-Clause
     Copyright (c) 2026 Abdelmonem Awad <eg2@live.com>
     All rights reserved.
 
@@ -1752,6 +1753,7 @@ def main(argv):
         signal.signal(signal.SIGTERM, _on_term)
         signal.signal(signal.SIGINT, _on_term)
         ensure_dirs()
+        log('frontpanel.py, from os-frontpanel (https://github.com/AbdelmonemAwad/os-frontpanel)')
         Client(config.settings()).run()
         return 0
 
