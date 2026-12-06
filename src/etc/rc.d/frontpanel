@@ -130,7 +130,9 @@ reload_cmd="frontpanel_reload"
 # expression, and one of the rules ahead of the catch-all is program("ntp") - which matches
 # "fro-ntp-anel". Tagged with the service's own name, every line of this trace was filed in
 # /var/log/ntpd, where nobody investigating a dark panel would ever look. The hyphen is the
-# whole fix: it breaks the only substring of this name that another rule claims.
+# whole fix: it breaks the only substring of this name that another rule claims. The screen
+# client and the panel's menu log under the same tag (SYSLOG_TAG in frontpanel.py and menu.py),
+# and tools/test-log-tag.py holds all three to it and to OPNsense's filters.
 #
 # The file is the second copy, and the one to read: a start straight through, in order,
 # instead of picked out of everything else the machine said that day. It is created here
