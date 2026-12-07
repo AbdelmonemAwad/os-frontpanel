@@ -215,8 +215,16 @@ _VERSION = re.compile(r'^connect\s+LCDproc\s+(\S+)\s+protocol\s+(\S+)')
 _stopping = False
 
 
+# The name this plugin's lines carry in the system log: "front-panel", as the rc script's, and not
+# "frontpanel". OPNsense's syslog-ng files a line by its program name, matched as an unanchored
+# pattern, and its NTP filter is program("ntp") - which "frontpanel" contains, so these lines went to
+# the NTP log, where nobody looking into the panel would read them. The hyphen breaks that match, and
+# no other filter of OPNsense's takes the name (tools/test-log-tag.py). menu.py logs under the same.
+SYSLOG_TAG = 'front-panel'
+
+
 def log(message, level=syslog.LOG_NOTICE):
-    syslog.openlog('frontpanel', syslog.LOG_PID, syslog.LOG_DAEMON)
+    syslog.openlog(SYSLOG_TAG, syslog.LOG_PID, syslog.LOG_DAEMON)
     syslog.syslog(level, message)
     syslog.closelog()
 

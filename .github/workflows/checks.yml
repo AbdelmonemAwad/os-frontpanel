@@ -42,6 +42,18 @@ jobs:
       - name: self-update.py takes a release only as signed
         run: python3 tools/test-self-update.py
 
+  log-tag:
+    name: log tag
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # The names the plugin's lines carry in the system log, against OPNsense's syslog-ng filters:
+      # "frontpanel" was filed in the NTP log (program("ntp") matches it), so every name is
+      # "front-panel", the rc script's, and none may be one a filter of OPNsense's takes.
+      - name: the plugin's lines reach the system log
+        run: python3 tools/test-log-tag.py
+
   message:
     name: message
     runs-on: ubuntu-latest

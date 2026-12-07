@@ -327,7 +327,8 @@ lines, or doing something.
 In the menu the arrows move, Enter opens and Escape goes back, whatever the rows say. Reboot and
 Shutdown sit behind the vendor's two-step confirmation: Enter opens the entry, a step down reaches
 "Confirm", and Enter again carries it out, so no single stray press can. Every request is written to
-the system log.
+the system log, as `front-panel` - the name every line of the plugin's carries there; the self-update
+writes as `self-update`.
 
 **The XGS 3300's keys are not polled.** Its panel bridge, a GIFAR GMRU20X4, never answers LCDd's key
 request (`FE 06` - four requests, nothing back) and instead sends one letter the moment a key goes

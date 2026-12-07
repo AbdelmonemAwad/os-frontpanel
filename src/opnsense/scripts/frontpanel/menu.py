@@ -59,6 +59,10 @@ import time
 
 import screens
 
+# The system log's name for this plugin's lines, frontpanel.py's SYSLOG_TAG: "frontpanel" would be
+# filed in the NTP log (OPNsense's program("ntp") filter matches it anywhere in the name).
+SYSLOG_TAG = 'front-panel'
+
 
 class Item(object):
     """One line of a list: a list of its own, two lines to show, or an action."""
@@ -244,7 +248,7 @@ class Menu(object):
 
 def power(action):
     """Reboot or halt through configd, the way the GUI's own buttons do, and say who asked."""
-    syslog.openlog('frontpanel', syslog.LOG_PID, syslog.LOG_DAEMON)
+    syslog.openlog(SYSLOG_TAG, syslog.LOG_PID, syslog.LOG_DAEMON)
     syslog.syslog(syslog.LOG_WARNING, '%s requested from the front panel' %
                   ('reboot' if action == 'reboot' else 'shutdown'))
     syslog.closelog()
