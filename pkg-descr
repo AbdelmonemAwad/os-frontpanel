@@ -33,6 +33,15 @@ rotate on a timer whether the keys work or not.
 Plugin Changelog
 ================
 
+1.0.10
+
+* Source headers put right and checked, each release saved at Software
+  Heritage, and where the scripts come from in their usage
+* Official source and credit: a notice in the README, the full text in
+  NOTICE, and the origin lines in each source file's header
+* The plugin's log lines in the system log as front-panel, not in the NTP
+  log
+
 1.0.9
 
 * The XGS 3100's requests: throughput per interface, keys that hold the
