@@ -33,6 +33,13 @@ rotate on a timer whether the keys work or not.
 Plugin Changelog
 ================
 
+1.0.10
+
+* The plugin's log lines go to the system log under front-panel, no
+  longer into the NTP log
+* Every source file names where it comes from and carries the project's
+  notice; frontpanel.py writes it to the system log once at each start
+
 1.0.9
 
 * The XGS 3100's requests: throughput per interface, keys that hold the
