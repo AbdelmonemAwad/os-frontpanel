@@ -35,13 +35,10 @@ Plugin Changelog
 
 1.0.10
 
-* Source headers put right and checked, each release saved at Software
-  Heritage, and where the scripts come from in their usage
-* Official source and credit: a notice in the README, the full text in
-  NOTICE, and the origin lines in each source file's header
-* The plugin's log lines in the system log as front-panel, not in the NTP
-  log
-* Origin lines made stricter, and the notices with them
+* The plugin's log lines go to the system log under front-panel, no
+  longer into the NTP log
+* Every source file names where it comes from and carries the project's
+  notice; frontpanel.py writes it to the system log once at each start
 
 1.0.9
 
