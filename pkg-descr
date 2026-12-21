@@ -33,6 +33,11 @@ rotate on a timer whether the keys work or not.
 Plugin Changelog
 ================
 
+1.0.11
+
+* Wording: panel records, signing and reports stated without naming a
+  person
+
 1.0.10
 
 * The plugin's log lines go to the system log under front-panel, no
