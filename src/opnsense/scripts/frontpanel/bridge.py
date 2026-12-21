@@ -37,8 +37,8 @@
     The panel's serial line, for a panel whose bridge LCDd cannot drive.
 
     The XGS 3300's panel is behind a GIFAR GMRU20X4 bridge, and what it does
-    with bytes was measured on 2026-10-17 by writing test patterns and having
-    the owner photograph the glass:
+    with bytes was measured on 2026-10-17 by writing test patterns and
+    photographing the glass:
 
       * Every printable character is written at a cursor that then moves on,
         through a ring of forty cells - the twenty of the first row, then the

@@ -25,7 +25,7 @@ to it, and OPNsense already carries LCDproc:
 | Everything above | this plugin |
 
 **Proven on the machine, 2026-09-21** (**V**): LCDd started with that driver, initialised the panel
-without a single error, and the owner photographed the panel showing live CPU, memory and uptime
+without a single error, and the panel was photographed showing live CPU, memory and uptime
 screens where it had shown the vendor's `SOPHOS Protection` splash since the day OPNsense was
 installed.
 

@@ -96,7 +96,7 @@ screen every four seconds so that corruption — if any gets through — cannot 
 That second line is not free, and what it costs is paid in key presses; [The keys](#the-keys) is
 where that bill is itemised.
 
-With those in place the panel showed live CPU, memory and uptime, and the owner photographed it.
+With those in place the panel showed live CPU, memory and uptime, and it was photographed.
 That photograph is the entire evidence behind the one confirmed row in the hardware table, and it is
 the standard this plugin asks of anybody adding a second row.
 
@@ -335,7 +335,7 @@ writes as `self-update`.
 
 **The XGS 3300's keys are not polled.** Its panel bridge, a GIFAR GMRU20X4, never answers LCDd's key
 request (`FE 06` - four requests, nothing back) and instead sends one letter the moment a key goes
-down. Measured 2026-10-17 with the owner pressing each key in turn:
+down. Measured 2026-10-17 with each key pressed in turn:
 
 | Printed on the panel | Byte sent |
 | --- | --- |
@@ -354,7 +354,7 @@ table.
 
 **The XGS 3300's panel is drawn by the plugin, not by LCDd.** Under LCDd its whole picture crept
 around the two rows as if they were one ring of forty characters - the end of the first row came back
-at the start of the second, 14 columns along and later 17 (the owner's photographs, 2026-10-17).
+at the start of the second, 14 columns along and later 17 (photographs of 2026-10-17).
 Three test patterns photographed on the glass the same day showed why: the bridge carries out **no
 positioning command at all** - `FE 01` clear, `FE 02` home, `FE 80`/`FE C0` line addresses and the
 rest are swallowed and do nothing, sent back to back or with a pause - and writes every character at a
@@ -592,10 +592,10 @@ latest release's signed manifest and, when the release is ahead of what is insta
 manifest names and runs the `install/install.sh` it carries - the same script a hand install runs. A change merged
 on `main` reaches installed firewalls when it is released, not before; with no release published, nothing changes.
 
-- **Signed releases** (since 2026-11-07). A release is installed only as its owner signed it. It carries
+- **Signed releases** (since 2026-11-07). A release is installed only as signed with the project's release key. It carries
   `os-frontpanel-<tag>.tar.gz`, the tag's tree made by `git archive`; `release.json`, the manifest - the tag, its
   commit and date, the archive's SHA-256 and size; and `release.json.sig`, the manifest's Ed25519 signature, made by
-  the owner's private signing repository, never by this repository's CI. The public keys are installed in
+  the project's private signing repository, never by this repository's CI. The public keys are installed in
   `/usr/local/opnsense/scripts/frontpanel/release-keys/`. A release whose signature does not verify with one of them,
   or whose archive is not the one signed, is not installed, and a release not signed is not offered. GitHub's API
   and npuforge.org's copy of it no longer choose what is installed, and the tag's commit is confirmed with GitHub

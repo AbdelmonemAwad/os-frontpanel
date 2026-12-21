@@ -60,7 +60,7 @@
     that comes in the package.
 
     LCDproc ships a client, /usr/local/bin/lcdproc, and it is a good one - the
-    owner's first working panel was drawn by it. But its screens are the ones
+    first working panel here was drawn by it. But its screens are the ones
     it was compiled with: clock, CPU, memory, uptime, load. There is no way to
     add "the WAN address and whether the gateway answers", or "the worst port
     os-linkhealth can see", because a screen in that client is C code, not
