@@ -35,8 +35,12 @@ Plugin Changelog
 
 1.0.12
 
-* Services and the dashboard judge a panel the plugin draws itself by its
-  screen client
+* On a panel the plugin draws itself, such as the XGS 3300's, System:
+  Diagnostics: Services and the dashboard show the front panel running
+  while its screen client draws it, where they showed it stopped; a
+  panel LCDd draws is judged by LCDd, as before
+* A panel left running by an update over it reads as running once the
+  update has asked for its status, as an update does at its end
 
 1.0.11
 
