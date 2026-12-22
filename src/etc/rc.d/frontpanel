@@ -93,6 +93,13 @@ frontpanel_client_pid="${frontpanel_rundir}/client.pid"
 frontpanel_client_super="${frontpanel_rundir}/client.supervisor.pid"
 frontpanel_client_log="${frontpanel_logdir}/client.log"
 
+# How the running service was started. A start that leaves the drawing to the screen client
+# writes this file, and a stop or a start of LCDd takes it away; frontpanel.py does the same
+# under the same name when it starts and stops the panel itself. The services hook in
+# frontpanel.inc reads it to choose the pidfile Services and the dashboard judge, and status
+# below reads it for the same answer (os-frontpanel issue 63).
+frontpanel_direct_mark="${frontpanel_rundir}/direct"
+
 # rc.subr is told about LCDd and not about the client, because LCDd is the process that holds
 # the serial port and lights the panel. What that buys is the one check rc.subr makes before a
 # custom command of its own: "start" refuses politely, and says which pid, when the panel is
@@ -336,6 +343,9 @@ frontpanel_start()
 		return $?
 	fi
 
+	# LCDd draws the panel from here on, whatever drew it before.
+	rm -f "${frontpanel_direct_mark}"
+
 	# The old log is moved aside before anything is started. The settings page answers "has a
 	# key on this panel ever been pressed" out of this file, and that answer is only about the
 	# run somebody is watching if the file begins when the run does. One previous copy is kept
@@ -416,6 +426,7 @@ frontpanel_stop()
 	_client=$(frontpanel_pid "${frontpanel_client_pid}")
 
 	if [ -z "${_lcdd}" ] && [ -z "${_client}" ]; then
+		rm -f "${frontpanel_direct_mark}"
 		frontpanel_trace "stop: nothing was running"
 		echo "${name} is not running."
 		return 0
@@ -434,9 +445,10 @@ frontpanel_stop()
 	frontpanel_terminate "${_lcdd}" "$(frontpanel_pid "${frontpanel_lcdd_super}")"
 
 	# daemon(8) removes its own pidfiles on the way out; these are the ones it did not get
-	# round to because it had to be killed.
+	# round to because it had to be killed. The record of how the panel was drawn goes with
+	# them: nothing draws it now.
 	rm -f "${frontpanel_client_pid}" "${frontpanel_client_super}" \
-	    "${frontpanel_lcdd_pid}" "${frontpanel_lcdd_super}"
+	    "${frontpanel_lcdd_pid}" "${frontpanel_lcdd_super}" "${frontpanel_direct_mark}"
 
 	frontpanel_trace "stop: done"
 	return 0
@@ -446,12 +458,21 @@ frontpanel_stop()
 # screen client is the whole service.
 frontpanel_start_direct()
 {
-	if [ -n "$(frontpanel_pid "${frontpanel_lcdd_pid}")" ]; then
+	if [ -n "$(frontpanel_pid "${frontpanel_lcdd_pid}")" ] ||
+	    [ -n "$(frontpanel_pid "${frontpanel_lcdd_super}")" ]; then
 		frontpanel_trace "start: direct, stopping an LCDd that still holds the port"
 		frontpanel_terminate "$(frontpanel_pid "${frontpanel_lcdd_pid}")" \
 		    "$(frontpanel_pid "${frontpanel_lcdd_super}")"
-		rm -f "${frontpanel_lcdd_pid}" "${frontpanel_lcdd_super}"
 	fi
+	# LCDd's two pidfiles go whether an LCDd was stopped just now or died long ago and left
+	# them behind, killed or with the power: no live process is named in them any more, and on
+	# this panel nothing writes them.
+	rm -f "${frontpanel_lcdd_pid}" "${frontpanel_lcdd_super}"
+
+	# The screen client is the whole service from here on, and this is the record Services and
+	# status judge it by. echo and not ":": sh(1) ends the whole script when a redirection fails
+	# on a special built-in such as ":", and goes on after echo.
+	echo direct > "${frontpanel_direct_mark}"
 
 	if [ -n "$(frontpanel_pid "${frontpanel_client_pid}")" ]; then
 		frontpanel_trace "start: direct, the screen client is already up"
@@ -481,12 +502,29 @@ frontpanel_start_direct()
 
 frontpanel_status()
 {
-	local _lcdd _client
+	local _lcdd _client _direct
 
 	_lcdd=$(frontpanel_pid "${frontpanel_lcdd_pid}")
 	_client=$(frontpanel_pid "${frontpanel_client_pid}")
 
-	if frontpanel_direct; then
+	# Judged by how the service was started - the record a start leaves, the one the services
+	# hook in frontpanel.inc reads - so that the page and Services give the same answer: a
+	# client left retrying after LCDd died on its own is not running in either.
+	#
+	# A screen client up with no LCDd and no record, on a panel the plugin draws itself, was
+	# started by a version that wrote none: that client draws the panel, and the record is
+	# written for it here, so that Services reads the same from then on. The package's
+	# post-install and install.sh ask for this status at the end of an update, which is where
+	# such a client is met. frontpanel.py is asked only in that case, not at every look.
+	_direct=
+	if [ -e "${frontpanel_direct_mark}" ]; then
+		_direct=yes
+	elif [ -z "${_lcdd}" ] && [ -n "${_client}" ] && frontpanel_direct; then
+		_direct=yes
+		{ echo direct > "${frontpanel_direct_mark}"; } 2> /dev/null
+	fi
+
+	if [ -n "${_direct}" ]; then
 		if [ -n "${_client}" ]; then
 			echo "${name} is running as pid ${_client} (the screen client, drawing the panel itself)."
 			return 0
