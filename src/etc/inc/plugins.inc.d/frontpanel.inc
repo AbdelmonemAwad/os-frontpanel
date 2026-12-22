@@ -52,6 +52,26 @@ function frontpanel_enabled()
     return (string)$model->general->enabled == '1';
 }
 
+/*
+ * The pidfile Services and the dashboard judge the panel by: the process that holds the panel's
+ * serial port. Where LCDd runs, that is LCDd, as before. On a panel the plugin draws itself - an
+ * entry of the appliance table marked direct, the XGS 3300's board - no LCDd is started at all, and
+ * the screen client is the whole service; its pidfile is the one the rc script's own status reads
+ * there (os-frontpanel issue 63: LCDd's alone showed that panel stopped while it was drawn).
+ *
+ * Told apart by the files in the run directory rather than by asking frontpanel.py who draws the
+ * panel: OPNsense builds this list each time a page or the dashboard asks, and a Python start for
+ * every look would cost more than the answer. One case reads differently from the rc script: a
+ * client left talking to nobody after LCDd died on its own shows running here, while the plugin's
+ * page, which asks the rc script, says that LCDd is gone; the next start takes that client away.
+ */
+function frontpanel_service_pidfile($rundir = '/var/run/frontpanel')
+{
+    $lcdd = $rundir . '/LCDd.pid';
+
+    return file_exists($lcdd) ? $lcdd : $rundir . '/client.pid';
+}
+
 function frontpanel_services()
 {
     $services = [];
@@ -68,7 +88,7 @@ function frontpanel_services()
             'stop' => ['frontpanel stop'],
         ],
         'name' => 'frontpanel',
-        'pidfile' => '/var/run/frontpanel/LCDd.pid',
+        'pidfile' => frontpanel_service_pidfile(),
     ];
 
     return $services;

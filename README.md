@@ -370,7 +370,9 @@ until the panel loses power - is set once: **Align the text**, on the Buttons ta
 different characters on the panel and you click the one you see in its top-left corner. While the
 ruler is up the panel's arrows move the text one cell a press instead of changing screens, and Enter
 or Escape ends it - the same as System > Align the text in the panel's own menu. The keys are read from the
-same port, and the page, the rotation, the menu and the test line work the same either way.
+same port, and the page, the rotation, the menu and the test line work the same either way. With no
+LCDd running, Services and the dashboard judge the front panel by the screen client, the whole service
+there.
 
 Why the keys are hard is worth one sentence, because it explains why "I listened and saw nothing" is
 not the end of it: on the XG 330's connection type the keys are **polled**, never volunteered — the host

@@ -87,6 +87,11 @@ jobs:
       - name: a restart leaves the text where it was
         run: python3 tools/test-ring.py
 
+      # The pidfile Services and the dashboard judge the service by (issue 63): LCDd's where LCDd
+      # runs, the screen client's on a panel the plugin draws itself. PHP is the runner's.
+      - name: Services judges the process that holds the panel
+        run: python3 tools/test-services.py
+
   syntax:
     name: syntax
     runs-on: ubuntu-latest
