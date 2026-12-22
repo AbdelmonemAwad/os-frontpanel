@@ -52,7 +52,25 @@ function frontpanel_enabled()
     return (string)$model->general->enabled == '1';
 }
 
-function frontpanel_services()
+/*
+ * The pidfile Services and the dashboard judge the panel by: the process that holds the panel's
+ * serial port. Where LCDd draws the panel, that is LCDd, as before. On a panel the plugin draws
+ * itself - an entry of the appliance table marked direct, the XGS 3300's board - no LCDd is started
+ * at all and the screen client is the whole service, so its pidfile is the one judged there
+ * (os-frontpanel issue 63: LCDd's alone showed that panel stopped while it was drawn).
+ *
+ * Which of the two the running service is, is read from the file "direct" in the run directory: a
+ * start that leaves the drawing to the screen client writes it, the rc script's and frontpanel.py's
+ * alike, and a stop or a start of LCDd takes it away. It records how the panel was started, which is
+ * what the rc script's own status reads too, so the two agree: a client left retrying after LCDd
+ * died on its own is not running in either. One half service reads differently: LCDd up with its
+ * client gone is not running to the rc script and running here, where one pidfile is judged. A file
+ * and not a question to frontpanel.py, because OPNsense builds this list each time a page or the
+ * dashboard asks, and a Python start for every look would cost more than the answer.
+ *
+ * OPNsense calls this with no argument; tools/test-services.py hands it a run directory of its own.
+ */
+function frontpanel_services($rundir = '/var/run/frontpanel')
 {
     $services = [];
 
@@ -68,7 +86,7 @@ function frontpanel_services()
             'stop' => ['frontpanel stop'],
         ],
         'name' => 'frontpanel',
-        'pidfile' => '/var/run/frontpanel/LCDd.pid',
+        'pidfile' => $rundir . (file_exists($rundir . '/direct') ? '/client.pid' : '/LCDd.pid'),
     ];
 
     return $services;

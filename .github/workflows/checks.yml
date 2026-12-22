@@ -87,6 +87,13 @@ jobs:
       - name: a restart leaves the text where it was
         run: python3 tools/test-ring.py
 
+      # The pidfile Services and the dashboard judge the service by (issue 63): LCDd's where LCDd
+      # draws the panel, the screen client's where a start recorded that the client draws it itself,
+      # the same answer as the rc script's status; and the starts and stops that write and take away
+      # that record. PHP and sh are the runner's; the processes are sleeps.
+      - name: Services judges the process that holds the panel
+        run: python3 tools/test-services.py
+
   syntax:
     name: syntax
     runs-on: ubuntu-latest

@@ -134,6 +134,14 @@ LCDD_SUPERVISOR = os.path.join(RUN_DIR, 'LCDd.supervisor.pid')
 CLIENT_PID = os.path.join(RUN_DIR, 'client.pid')
 CLIENT_SUPERVISOR = os.path.join(RUN_DIR, 'client.supervisor.pid')
 
+# How the running service was started: there while the screen client draws the
+# panel itself, written by a start that leaves the drawing to it and taken away
+# by a stop and by a start of LCDd - here and in the rc script alike. The
+# services hook in frontpanel.inc reads it to choose the pidfile Services and
+# the dashboard judge, and the rc script's status reads it for the same answer
+# (os-frontpanel issue 63).
+DIRECT_MARK = os.path.join(RUN_DIR, 'direct')
+
 LCDD_LOG = keypad.LOG
 CLIENT_LOG = os.path.join(LOG_DIR, 'client.log')
 
@@ -375,6 +383,26 @@ def alive(pid):
 def running(path):
     pid = read_pid(path)
     return (pid if alive(pid) else None)
+
+
+def remove(*paths):
+    for path in paths:
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+
+
+def mark_direct(direct):
+    """Write or take away DIRECT_MARK: whether the screen client draws the panel."""
+    if not direct:
+        remove(DIRECT_MARK)
+        return
+    try:
+        with open(DIRECT_MARK, 'w') as handle:
+            handle.write('direct\n')
+    except OSError:
+        pass
 
 
 def spawn(args, name):
@@ -1153,8 +1181,13 @@ def start():
 
     if config.draws_direct(options, appliance_entry()):
         # The plugin draws this panel itself; LCDd must not hold the port.
-        if running(LCDD_PID):
+        if running(LCDD_PID) or running(LCDD_SUPERVISOR):
             terminate(LCDD_SUPERVISOR, LCDD_PID, 'LCDd')
+        # LCDd's pidfiles go whether an LCDd was stopped just now or died long
+        # ago and left them behind: no live process is named in them any more,
+        # and on this panel nothing writes them.
+        remove(LCDD_PID, LCDD_SUPERVISOR)
+        mark_direct(True)
         if not running(CLIENT_PID):
             failure = start_client()
             if failure:
@@ -1170,6 +1203,9 @@ def start():
     # when it saves, whether it calls this start or restart.
     if built['changed'] and running(LCDD_PID):
         stop()
+
+    # LCDd draws the panel from here on, whatever drew it before.
+    mark_direct(False)
 
     if not running(LCDD_PID):
         rotate(LCDD_LOG)
@@ -1227,6 +1263,7 @@ def stop():
         message = terminate(supervisor, child, name)
         if message:
             notes.append(message)
+    mark_direct(False)
 
     answer = {'status': 'ok', 'stopped': True}
     if notes:
