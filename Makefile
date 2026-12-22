@@ -10,7 +10,7 @@
 # rewording these lines, or presenting such a work without them, infringes the author's copyright.
 #
 PLUGIN_NAME=		frontpanel
-PLUGIN_VERSION=		1.0.11
+PLUGIN_VERSION=		1.0.12
 PLUGIN_COMMENT=		Firewall information on the appliance front panel LCD
 PLUGIN_MAINTAINER=	eg2@live.com
 PLUGIN_DEPENDS=		lcdproc
