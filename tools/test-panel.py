@@ -200,7 +200,6 @@ namespace {
     $controller->model->general->throughput_if = $argv[2];
     $controller->model->general->throughput_dev = $argv[3];
     $hook = new ReflectionMethod($controller, 'setActionHook');
-    $hook->setAccessible(true);
     $hook->invoke($controller);
     echo json_encode([$controller->model->general->throughput_if, $controller->model->general->throughput_dev]);
 }
