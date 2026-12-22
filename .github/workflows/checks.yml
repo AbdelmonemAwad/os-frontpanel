@@ -82,6 +82,11 @@ jobs:
       - name: the screens, the keys and the 3100's entry
         run: python3 tools/test-panel.py
 
+      # A panel the plugin draws itself, through a restart (issue 56): only whole screens are written,
+      # the stop's blank one too, so the text stays where it was. A pseudo-terminal is the panel's port.
+      - name: a restart leaves the text where it was
+        run: python3 tools/test-ring.py
+
   syntax:
     name: syntax
     runs-on: ubuntu-latest

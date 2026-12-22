@@ -217,8 +217,10 @@ Which knob to reach for:
   owner turned it on all the same, saw nothing, and found his text sixteen cells along after the
   Apply - not from the heartbeat, but from the service restart that Apply makes
   ([os-xgs-npu#901](https://github.com/AbdelmonemAwad/os-xgs-npu/issues/901)). Hiding the box
-  takes away one reason to restart; why a restart can move the text on that panel is not known
-  yet, and any Save that restarts the service may still do it. Align the text puts it back.
+  takes away one reason to restart. The plugin's own writes leave the text where it was through a
+  stop and a start (`tools/test-ring.py`, which the checks run), and the ruler readings from that
+  panel fit a cursor that moved to the panel's first cell during the restart; what moved it is not
+  known yet, and any Save that restarts the service may still do it. Align the text puts it back.
 - **The settings tab says when the saved settings differ from this appliance's entry** in the table
   of known panels - which settings, and the entry's value for each - and changes nothing until you
   put the entry's values in the settings and save them, as the Diagnostics tab's proposal does.
