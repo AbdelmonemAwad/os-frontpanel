@@ -35,9 +35,9 @@ A plugin that puts the firewall's own information on the **LCD built into the fr
 appliance** — hostname and address, WAN state, throughput, CPU, memory, uptime, temperature — and
 gives the buttons beside it something to do.
 
-**This plugin writes no display code.** That is the first thing to say about it, because it decides
-everything else. LCDproc already speaks to panels like this one, and OPNsense already carries
-LCDproc in its own repository. What was missing was never a driver. It was the part that decides
+**On a panel LCDproc can draw, this plugin writes no display code.** That is the first thing to say
+about it, because it decides everything else. LCDproc already speaks to panels like this one, and
+OPNsense already carries LCDproc in its own repository. What was missing was never a driver. It was the part that decides
 what a firewall should say on two lines of sixteen characters, and a page in the GUI to configure
 that from — instead of hand-editing a file on the firewall and restarting a daemon by hand every
 time you want the screens to go a little slower.
@@ -48,10 +48,13 @@ time you want the screens to go a little slower.
 | The driver for the panel in this machine | `hd44780` with `ConnectionType=ezio` on `/dev/cuau1` (measured here) |
 | Which screens exist, what they say, how fast they move, and the settings page | this plugin |
 
-So there is no serial code in this repository. The plugin generates LCDd's configuration from your
-settings, runs its own service, and hands screens to LCDd as one more LCDproc client on the loopback
-interface. When the panel does not light, the fault is in a configuration file you can read rather
-than in code you cannot.
+So for such a panel there is no serial code in this repository. The plugin generates LCDd's
+configuration from your settings, runs its own service, and hands screens to LCDd as one more LCDproc
+client on the loopback interface. When the panel does not light, the fault is in a configuration file
+you can read rather than in code you cannot. On the XGS 3300, and on the other panels the appliance
+table marks `"direct": true` - the XGS 2100, 2300 and 3100, on the same board - LCDd is not started:
+the plugin's screen client opens the serial port and writes the panel itself
+([The buttons and the menu](#the-buttons-and-the-menu)).
 
 Tested on OPNsense 26.7.4_1 / FreeBSD 15.1, on one machine: an ex-Sophos XG 330 rev 2 whose front
 panel is 16×2 characters with four keys, on the second of its two serial ports - and since
@@ -430,8 +433,48 @@ serial port.
 ## Installation
 
 The plugin is not in the OPNsense plugin repository yet, so there is no
-`pkg install os-frontpanel`. There is a package, and you build it — on the firewall,
-from this repository, in one command. Building needs no root and installs nothing.
+`pkg install os-frontpanel`. Install one of its signed
+[releases](https://github.com/AbdelmonemAwad/os-frontpanel/releases):
+
+- **From XGS: Updates**, where [os-xgs-npu](https://github.com/AbdelmonemAwad/os-xgs-npu) is
+  installed: its *Plugins* tab lists the plugin with its latest release, and **Install** takes that
+  release only as signed with the project's release key, and runs the installer it carries.
+  It is offered there only on the OCTEON TX family's rack models, which have a front panel.
+- **By hand**, anywhere else: take three files of the latest release -
+  `os-frontpanel-<tag>.tar.gz`, `release.json` and `release.json.sig` - and the release key's
+  public half, `xgs-release-key-13ed7f86.pub`, from this repository's
+  `src/opnsense/scripts/frontpanel/release-keys/` (its fingerprint is on
+  [Is your copy official?](https://npuforge.org/official/#signed-releases)). Its
+  installer needs LCDproc first: `pkg install lcdproc`. In the folder that
+  holds them, as root:
+
+  ```sh
+  openssl pkeyutl -verify -pubin -inkey xgs-release-key-13ed7f86.pub -rawin -in release.json -sigfile release.json.sig
+  sha256 os-frontpanel-<tag>.tar.gz
+  tar -xzf os-frontpanel-<tag>.tar.gz -C /root
+  sh /root/os-frontpanel-<tag>/install/install.sh
+  ```
+
+  Run the last two lines only when OpenSSL answers "Signature Verified Successfully" and `sha256`
+  prints the digest that `release.json` gives as `sha256` - the checks an update makes.
+- **From the release's package**, `os-frontpanel-<version>.pkg`, with `pkg add`. The release
+  key does not sign the package; GitHub signs it as a file of the release, and
+  `gh release verify-asset <tag> os-frontpanel-<version>.pkg -R AbdelmonemAwad/os-frontpanel`
+  checks it.
+
+Then open **System → Front Panel** - **XGS → Front Panel** when os-xgs-npu is installed.
+It is under System rather than Interfaces because
+this is about the appliance itself and not about the network it serves.
+
+**Nothing is on the screen yet, and nothing will be until you turn it on.** Look at
+what the page proposes for your hardware, change what you disagree with, and press
+Apply. A wrong driver writing to the wrong serial port is not a mistake a plugin
+should make on its own initiative.
+
+### Building from main (development, unsigned)
+
+`main` is not a release, and nothing signs it. To try it, build a package from it - on the firewall,
+in one command. Building needs no root and installs nothing.
 
 ```sh
 fetch -o /tmp/frontpanel.tar.gz https://github.com/AbdelmonemAwad/os-frontpanel/archive/refs/heads/main.tar.gz
@@ -441,8 +484,10 @@ sh tools/make-package.sh -o /tmp -c sysutils
 ```
 
 The package declares `lcdproc` as a dependency, so `pkg add` fetches it for you if it
-is not already there. LCDproc is what actually speaks to the panel; this plugin
-generates its configuration and runs it.
+is not already there. LCDproc is what speaks to most panels; this plugin generates its
+configuration and runs it. A panel the appliance table marks `"direct": true`, such as the
+XGS 3300's, the plugin's screen client writes itself, with LCDd not started
+([The buttons and the menu](#the-buttons-and-the-menu)).
 
 It tells you where it put the package, its digest, and which commit it came from:
 
@@ -475,15 +520,6 @@ Then, as root:
 pkg add /tmp/os-frontpanel-*.pkg
 ```
 
-Then open **System → Front Panel** - **XGS → Front Panel** when os-xgs-npu is installed.
-It is under System rather than Interfaces because
-this is about the appliance itself and not about the network it serves.
-
-**Nothing is on the screen yet, and nothing will be until you turn it on.** Look at
-what the page proposes for your hardware, change what you disagree with, and press
-Apply. A wrong driver writing to the wrong serial port is not a mistake a plugin
-should make on its own initiative.
-
 A newer version goes on over an installed one with `pkg add -f`. Settings in `config.xml` and
 state under `/var/db` survive, because pkg replaces only the files the package owns.
 
@@ -509,6 +545,10 @@ running, and removal is `install/uninstall.sh` rather than `pkg delete`.
 ```sh
 pkg delete os-frontpanel
 ```
+
+That is for the package. Installed by its installer - from XGS: Updates or by hand - it is removed by
+the `install/uninstall.sh` in the tree of the release installed, unpacked as above:
+`sh /root/os-frontpanel-<tag>/install/uninstall.sh`.
 
 The service is stopped and the panel cleared before the files go. Settings stay in
 `config.xml`, so a reinstall comes back with the same driver, the same port and the
@@ -568,7 +608,9 @@ on the page rather than discovered at the rack.
 
 ## What it does not do
 
-- It does not write to a serial port itself. LCDd does.
+- On a panel LCDd draws, it does not write to the serial port itself: LCDd does. On a panel the
+  appliance table marks `"direct": true`, such as the XGS 3300's, its screen client does, forty
+  characters at a time and never a command ([The buttons and the menu](#the-buttons-and-the-menu)).
 - It does not write to a port that `/etc/ttys` gives a login prompt to; it refuses and says which
   line in that file made it refuse. It cannot see another daemon's open file handle and does not
   pretend to — that check is `fstat`, and the panel documentation makes a rule of it.
@@ -576,8 +618,9 @@ on the page rather than discovered at the rack.
 - It does not promise keys on hardware whose driver cannot read them.
 - It does not depend on os-linkhealth, does not import a line of it, and os-linkhealth does not know
   this plugin exists. The one point of contact is one status file, read-only and optional.
-- It does not claim to support an appliance nobody has tested. One row of the table is confirmed; the
-  rest of the world is a driver list, and this document saying so.
+- It does not claim to support an appliance nobody has tested. Three rows of the table are confirmed,
+  the XG 330 rev 2's, the XGS 3300's and the XGS 3100's; the rest of the world is a driver list, and
+  this document saying so.
 
 ## In the XGS image
 
