@@ -58,17 +58,19 @@ the plugin's screen client opens the serial port and writes the panel itself
 
 Tested on OPNsense 26.7.4_1 / FreeBSD 15.1, on one machine: an ex-Sophos XG 330 rev 2 whose front
 panel is 16×2 characters with four keys, on the second of its two serial ports - and since
-2026-10-02 on an XGS 3300 too, which runs it on OPNsense 26.7.8_1 (2026-10-31). Everything below
-that says **measured here** was measured on that machine; everything else is marked where it
-matters. The hardware table ships with ~~**exactly one confirmed entry**~~ ~~**two confirmed entries**~~ **three confirmed
-entries**, the XG 330 rev 2's, the XGS 3300's and the XGS 3100's, and
+2026-10-02 on an XGS 3300 too, which runs it on OPNsense 26.7.8_1 (2026-10-31). The latest
+release, 1.0.12, was tried on the second XGS 3300 on 2026-12-22, whose panel the plugin draws itself
+([its notes](https://github.com/AbdelmonemAwad/os-frontpanel/releases/tag/v1.0.12)). Everything below
+that says **measured here** was measured on the XG 330; everything else is marked where it
+matters. The hardware table ships with **three confirmed entries**, the XG 330 rev 2's, the XGS
+3300's and the XGS 3100's, and
 [Other appliances](#other-appliances) says what that means for yours.
 
 <p align="center"><b>Contents:</b> <a href="#the-screen-that-said-sophos-for-months">The screen that said SOPHOS for months</a> &middot; <a href="#what-you-need">What you need</a> &middot; <a href="#nothing-runs-until-you-turn-it-on">Nothing runs until you turn it on</a> &middot; <a href="#the-page">The page</a> &middot; <a href="#settings-and-the-speeds">Settings, and the speeds</a> &middot; <a href="#screens">Screens</a> &middot; <a href="#the-keys">The keys</a> &middot; <a href="#the-buttons-and-the-menu">The buttons and the menu</a> &middot; <a href="#other-appliances">Other appliances</a> &middot; <a href="#installation">Installation</a> &middot; <a href="#how-it-works">How it works</a> &middot; <a href="#the-gui-in-arabic">The GUI in Arabic</a> &middot; <a href="#what-it-does-not-do">What it does not do</a> &middot; <a href="#in-the-xgs-image">In the XGS image</a> &middot; <a href="#updates">Updates</a> &middot; <a href="#license">License</a></p>
 
 ## The screen that said SOPHOS for months
 
-This appliance ran Sophos firmware before it ran OPNsense. On the day OPNsense was installed, the
+This appliance ran the vendor's firmware before it ran OPNsense. On the day OPNsense was installed, the
 front LCD kept the last thing the vendor's firmware had written to it — a splash line with the
 vendor's name on it — and there it stayed, month after month, while the machine underneath was
 reinstalled, reconfigured and rebooted.
@@ -85,9 +87,10 @@ What it turned out to be, in the end, was three facts and two lines of configura
   system console and must be left alone.
 - **The protocol is ordinary.** It is an HD44780 panel behind an EZIO-style serial interface, which
   LCDproc has driven for years: driver `hd44780`, `ConnectionType=ezio`, at the 2400 baud that
-  connection type uses by default. Sophos's own firmware drove this same panel with LCDproc's own
-  daemon on `/dev/ttyS1` (reported, not verified here). The panel never spoke anything proprietary,
-  and nobody was ever going to have to reverse-engineer it.
+  connection type uses by default. The vendor's own firmware drives its panels on that same port,
+  `/dev/ttyS1`, with a daemon of its own that is not LCDproc (verified on an XGS 3300,
+  [docs/panels.md](docs/panels.md)). This panel never spoke anything proprietary, and nobody was ever
+  going to have to reverse-engineer it.
 - **The default that makes a correct configuration look broken is the heartbeat.** LCDproc blinks a
   small icon in a corner to show the server is alive. It draws that icon with a user-defined
   character which this panel renders as a **solid black block** (measured here). With
@@ -100,8 +103,8 @@ That second line is not free, and what it costs is paid in key presses; [The key
 where that bill is itemised.
 
 With those in place the panel showed live CPU, memory and uptime, and it was photographed.
-That photograph is the entire evidence behind the one confirmed row in the hardware table, and it is
-the standard this plugin asks of anybody adding a second row.
+That photograph is the evidence behind the XG 330 rev 2's row in the hardware table, and it is the
+standard this plugin asks of anybody adding a row.
 
 ## What you need
 
@@ -217,7 +220,7 @@ Which knob to reach for:
   exactly that reason. Turn it on only if your panel draws it as the small pulsing icon it is meant
   to be. On a panel the plugin draws itself (the XGS family's, below) it is not offered at all:
   LCDd does not run there, so nothing draws a heartbeat and the setting does nothing. An XGS 3100's
-  owner turned it on all the same, saw nothing, and found his text sixteen cells along after the
+  owner turned it on all the same, saw nothing, and found their text sixteen cells along after the
   Apply - not from the heartbeat, but from the service restart that Apply makes
   ([os-xgs-npu#901](https://github.com/AbdelmonemAwad/os-xgs-npu/issues/901)). Hiding the box
   takes away one reason to restart. The plugin's own writes leave the text where it was through a
@@ -394,24 +397,25 @@ reboot flag, and nothing else). The page says so rather than pretending.
 
 ## Other appliances
 
-The table this plugin ships, `panels.json`, has ~~**two confirmed entries**~~ **three confirmed entries**
-(the third, the XGS 3100's, is below): the Sophos XG 330 rev 2
+The table this plugin ships, `panels.json`, has **three confirmed entries** (the third, the XGS
+3100's, is below): the Sophos XG 330 rev 2
 above — its display watched and photographed, its four keys measured one at a time, and every word of
 that written into the entry so the page can show it to whoever is about to press Apply — and the
 Sophos XGS 3300, the same panel family at 9600 baud rather than 2400, its display verified and its
-~~keys not yet measured, which the entry says~~ four keys measured on 2026-10-17, which the entry says.
+four keys measured on 2026-10-17, which the entry says.
 
 Since 1.0.5 (2026-10-30) a third entry offers the XGS 3300's settings to the other models built on
 its board, AMDA0202 - the XGS 2100, 2300 and 3100 - matched on the assembly number the board's
 serial carries rather than on model strings nobody here has read, and marked unconfirmed. Until then
 the entry had matched the XGS 3300 alone, and an XGS 3100 fell to the general one, whose 2400 baud
-garbles this panel ([os-xgs-npu#901](https://github.com/AbdelmonemAwad/os-xgs-npu/issues/901)); ~~9600
-has not been confirmed on that model's panel yet~~ an XGS 3100's owner confirmed it that evening: two
-lines read right at 9600, at 20x2 once Size was set, and lined up with Align the text. That 3100's ruler
-came up with its G in the top-left corner, so since 1.0.6 the entry starts the text at offset 24
-wherever nobody has lined it up yet. Those are the values the XGS 3100 now has in an entry of its own,
-matched on its assembly number, AMDA0202-0003, and confirmed from that owner's report - so a new
-installation on a 3100 turns its panel on. The 2100 and 2300 keep the board's entry, unconfirmed.
+garbles this panel ([os-xgs-npu#901](https://github.com/AbdelmonemAwad/os-xgs-npu/issues/901)); an
+XGS 3100's owner confirmed 9600 on that model's panel that evening: two lines read right at 9600,
+at 20x2 once Size was set, and lined up with Align the text. That 3100's ruler came up with its G
+in the top-left corner, so since 1.0.6 the entry starts the text at offset 24 wherever nobody has
+lined it up yet. Those are the values the XGS 3100 now has in an entry of its own, matched on its
+assembly number, AMDA0202-0003, and confirmed from that owner's report - so the first boot of an image
+that carries the plugin turns a 3100's panel on ([install/enable.sh](install/enable.sh)); any other
+installation leaves it off until you turn it on. The 2100 and 2300 keep the board's entry, unconfirmed.
 
 Since 1.0.6 (2026-10-31) any other Sophos XGS has an entry of its own, ahead of the general one, for
 its size: the XGS panels seen so far are 20 characters by 2 lines, and the general entry's 16x2 - the
@@ -592,7 +596,9 @@ translation function, so the existing translation pipeline carries this page lik
 Arabic is in [opnsense-arabic](https://github.com/AbdelmonemAwad/opnsense-arabic)'s catalogue with
 the rest of the GUI since 2026-10-22; the list of the page's strings stays here, in
 `src/opnsense/scripts/frontpanel/i18n/ui/source.json`, and `tools/check-strings.py` fails a string
-that has no Arabic there.
+that has no Arabic there on a pull request from a branch of this repository. On a contributor's pull
+request from a fork, and on main, such a string is a warning, and opnsense-arabic's "Strings waiting
+for Arabic" lists it until its Arabic is there.
 
 The panel itself is a different matter, and it is better said here than discovered at the rack: a
 16×2 character LCD has no Arabic in its character generator. LCDproc's default map translates
