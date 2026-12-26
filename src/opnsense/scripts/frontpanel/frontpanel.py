@@ -1815,6 +1815,8 @@ def main(argv):
         'stop': stop,
         'restart': restart,
         'status': status,
+        # One question for the installers: is the panel switched on in this machine's settings?
+        'enabled': lambda: {'status': 'ok', 'enabled': config.settings()['enabled']},
         'screens': screens_now,
         'keys': lambda: keypad.report(),
         'learn': lambda: learn(argv[2] if len(argv) > 2 and argv[2] else 20),
