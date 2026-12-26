@@ -33,6 +33,21 @@ rotate on a timer whether the keys work or not.
 Plugin Changelog
 ================
 
+1.0.13
+
+* A self-check at boot, after every update of OPNsense or of the plugin,
+  and every hour while something is off. Where OPNsense's gateway
+  monitor answers otherwise than the panel reads it, the gateway's
+  status alone is switched off, the log and OPNsense's status say why,
+  and the first look that passes switches it on again. The Internet
+  screen reads "WAN not read now" meanwhile, and every other screen and
+  key goes on
+* A new install starts the panel where the settings kept from before
+  have it on (#78). An install over the plugin, and an update, start
+  nothing that stands stopped and say how to start it
+* What the self-check cannot look at for a while, as in the middle of an
+  update, switches nothing off; after three hours of that it has failed
+
 1.0.12
 
 * On a panel the plugin draws itself, such as the XGS 3300's, System:
