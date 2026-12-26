@@ -15,10 +15,12 @@
 # Two things this script deliberately does not do, and they are the same two that
 # install/install.sh refuses:
 #
-#   It does not start the service. A plugin that begins writing to a serial port the
-#   moment it is installed is a plugin that can take somebody else's console away, on a
-#   machine whose panel it has never seen. The panel stays dark until somebody turns it
-#   on from the page.
+#   It does not start the service on a machine that was never asked. A plugin that begins
+#   writing to a serial port the moment it is installed is a plugin that can take somebody
+#   else's console away, on a machine whose panel it has never seen. The panel stays dark
+#   until somebody turns it on from the page. Where this machine's settings say it is on -
+#   they are kept when the plugin is removed - somebody did: a new install starts it then,
+#   as the next boot would.
 #
 #   It does not write an LCDd configuration. That file is generated from the settings, by
 #   the service, at the moment it starts - the only arrangement in which what is on disk
@@ -117,6 +119,22 @@ if [ -x /usr/local/etc/rc.d/frontpanel ] && /usr/local/etc/rc.d/frontpanel statu
 	echo "the panel is still running the code that was installed before this one: until it is restarted it"
 	echo "may go on showing a status the self-check has switched off. Restart it from the page, or with:"
 	echo "  configctl frontpanel restart"
+elif /usr/local/opnsense/scripts/frontpanel/frontpanel.py enabled 2> /dev/null | grep -q '"enabled": true'; then
+	# Switched on in this machine's settings. In an upgrade - PKG_UPGRADE is set then and at no
+	# other time - a panel that stands stopped was stopped by somebody, or ended by itself.
+	# Started through configd and not from here, so that the daemons hold nothing of pkg's.
+	if [ -n "${PKG_UPGRADE}" ]; then
+		echo "the panel is switched on and is not running: start it from the page, or with:"
+		echo "  configctl frontpanel start"
+	else
+		configctl frontpanel start > /dev/null 2>&1 || true
+		if /usr/local/etc/rc.d/frontpanel status > /dev/null 2>&1; then
+			echo "the panel was switched on in the settings kept from before, so it was started"
+		else
+			echo "the panel was switched on in the settings kept from before, and did not start:"
+			echo "the page says why, and so do the logs in /var/log/frontpanel"
+		fi
+	fi
 else
 	echo "nothing is running yet: the panel stays dark until it is enabled on that page"
 fi

@@ -94,6 +94,11 @@ jobs:
       - name: Services judges the process that holds the panel
         run: python3 tools/test-services.py
 
+      # install.sh, uninstall.sh and the package's post-install, run in a temporary root: a new
+      # install starts a panel that is switched on in the settings kept from before, and no other.
+      - name: the installers start a panel that is switched on, and no other
+        run: python3 tools/test-install.py
+
   syntax:
     name: syntax
     runs-on: ubuntu-latest

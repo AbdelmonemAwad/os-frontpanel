@@ -556,7 +556,8 @@ the `install/uninstall.sh` in the tree of the release installed, unpacked as abo
 
 The service is stopped and the panel cleared before the files go. Settings stay in
 `config.xml`, so a reinstall comes back with the same driver, the same port and the
-same speeds rather than asking you to find them all again.
+same speeds rather than asking you to find them all again. A panel that was switched on is
+started by that install too.
 
 ### What a package outside the OPNsense repository does not get
 
