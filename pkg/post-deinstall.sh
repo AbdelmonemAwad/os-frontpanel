@@ -18,6 +18,10 @@
 # it created and that is now empty, so none of install/uninstall.sh's rm lines are
 # repeated here.
 
+# A self-check still waiting for pkg to end is stopped first: it would find its own files gone, and leave a
+# record that says so. The bracket keeps the pattern from matching a shell that carries this text.
+/bin/pkill -f '/usr/local/opnsense/scripts/[f]rontpanel/selfcheck' 2> /dev/null || true
+
 # The generated LCDd configuration is not a setting: it is written from config.xml every
 # time the service starts, so nothing is lost by removing it - and left behind it would be
 # a file naming a serial port that nothing on this machine opens any more.
@@ -26,6 +30,9 @@ rm -rf /usr/local/etc/frontpanel
 # The pidfiles of a service that has just been stopped, in case it had to be killed and
 # daemon(8) never got round to removing them itself.
 rm -rf /var/run/frontpanel
+
+# The self-check's record, so that a later install looks for itself and holds nothing off from before.
+rm -rf /var/db/os-frontpanel
 
 # Take the plugin back out of config.xml's system/firmware/plugins. Left in, it would be a
 # plugin OPNsense believes it is managing and cannot find, and the next plugin sync would

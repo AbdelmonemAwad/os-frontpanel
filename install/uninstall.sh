@@ -22,6 +22,19 @@ if [ -x /usr/local/etc/rc.d/frontpanel ]; then
     /usr/local/etc/rc.d/frontpanel onestop || true
 fi
 
+# selfcheck: begin - written by os-xgs-npu's tools/selfcheck/generate.py from selfcheck.json
+# The self-check (selfcheck.py): a run still going stopped, and its hooks, its hourly look and its line in
+# OPNsense's status removed by their own names. The bracket keeps the pattern from matching a shell that
+# carries this text.
+/bin/pkill -f '/usr/local/opnsense/scripts/[f]rontpanel/selfcheck' 2> /dev/null || true
+rm -f /usr/local/etc/rc.syshook.d/start/50-frontpanel-selfcheck \
+    /usr/local/etc/rc.syshook.d/update/50-frontpanel-selfcheck \
+    /usr/local/etc/cron.d/frontpanel-selfcheck \
+    /usr/local/opnsense/mvc/app/library/OPNsense/System/Status/FrontPanelSelfCheckStatus.php
+# selfcheck: end
+# its record too, so that a later install looks for itself and holds nothing off from before
+rm -rf /var/db/os-frontpanel
+
 # The plugin hook goes first, before anything it calls. OPNsense loads every file in
 # plugins.inc.d and calls its hooks at boot, and frontpanel_services() builds the plugin's
 # model: left behind without the classes below, it is a fatal error that stops rc.bootup before

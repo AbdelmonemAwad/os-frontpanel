@@ -668,6 +668,34 @@ Tested by `tools/test-self-update.py`, which the checks run - releases made and 
 throwaway keys: what is taken and refused, and what an update installs - and on an XGS 3300 through the
 *Plugins* tab, with seven other plugins: [the plugins' signed releases, measured](https://github.com/AbdelmonemAwad/os-xgs-npu/blob/main/docs/measurements/signed-plugin-releases-2026-11-07.md).
 
+<!-- selfcheck: begin - written by os-xgs-npu's tools/selfcheck/generate.py from selfcheck.json -->
+
+## Self-check
+
+At boot, after every update of OPNsense and after every install or update of the plugin, Front Panel looks at
+what it relies on in OPNsense as it is on this firewall now: the files, classes, methods, configd actions and
+templates its `contract.json` names, and what its own checks read (`configctl frontpanel selfcheck` runs it by
+hand). Where something of a part no longer holds, that part alone is switched off - the rest of the plugin
+and the traffic go on - and OPNsense's status, the bell in its header, names it, where it is in use, until a
+later check passes again: within the hour, at the next boot or after the next update. Each part in use that is
+switched off is an error line in the system log under `front-panel`, which os-xgs-npu's problem reporter sends,
+keeps or leaves as its owner chose.
+
+| Part | Switched off | What it looks at |
+|---|---|---|
+| Gateway status | The Internet screen and the menu's gateway entry say the gateway is not read now, in place of a round trip, a loss or a DOWN. Every other screen, the keys, the menu and the power entries go on. | The status sockets of the dpingers OPNsense's gateway monitoring starts, where it keeps them, answering as screens.py reads them: the gateway's name, then its round trip, its deviation and its loss as whole numbers, the loss a percentage. A dpinger of your own beside them is passed over. |
+
+What cannot be looked at for a while - a library of PHP's or Python's left out in the middle of an
+update, the firewall short of memory or room - is no failure: every part stays as it is, on or off,
+a line in the system log says so, and the next hour looks again. What still fails after three hours of that,
+with the library still left out, has failed.
+
+The self-checks of all the plugins installed look one after another, never all at once. The record of the
+last one is `/var/db/os-frontpanel/selfcheck.json`. It cannot see what no file and no command shows: how OPNsense
+behaves with real traffic.
+
+<!-- selfcheck: end -->
+
 ## License
 
 BSD 2-Clause, the same as OPNsense, and the same header as the rest of my plugins.

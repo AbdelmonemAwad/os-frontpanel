@@ -1,0 +1,32 @@
+{
+ "selfcheck": 1,
+ "plugin": "os-frontpanel",
+ "scripts": "frontpanel",
+ "tag": "front-panel",
+ "title": "Front Panel",
+ "location": "/ui/frontpanel",
+ "status": "FrontPanelSelfCheck",
+ "parts": {
+  "gateway": {
+   "name": "the gateway's status",
+   "label": "Gateway status",
+   "off": "The Internet screen and the menu's gateway entry say the gateway is not read now, in place of a round trip, a loss or a DOWN. Every other screen, the keys, the menu and the power entries go on.",
+   "looks": "The status sockets of the dpingers OPNsense's gateway monitoring starts, where it keeps them, answering as screens.py reads them: the gateway's name, then its round trip, its deviation and its loss as whole numbers, the loss a percentage. A dpinger of your own beside them is passed over."
+  }
+ },
+ "contract": {},
+ "skip": [
+  "files:/usr/local/opnsense/mvc/app/views/layout_partials/base_bootgrid_table.volt",
+  "files:/usr/local/opnsense/mvc/app/views/layout_partials/base_dialog.volt",
+  "files:/usr/local/opnsense/mvc/app/views/layout_partials/base_form.volt"
+ ],
+ "own": [
+  "src/etc/rc.d/frontpanel",
+  "src/etc/inc/plugins.inc.d/frontpanel.inc",
+  "src/opnsense/scripts/frontpanel/frontpanel.py",
+  "src/opnsense/scripts/frontpanel/screens.py",
+  "src/opnsense/scripts/frontpanel/menu.py",
+  "src/opnsense/scripts/frontpanel/config.py"
+ ],
+ "models": ["OPNsense\\FrontPanel\\FrontPanel"]
+}

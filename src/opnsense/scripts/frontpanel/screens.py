@@ -68,12 +68,18 @@
 
 import glob
 import json
+import os
 import re
 import socket
 import subprocess
+import sys
 import time
 import unicodedata
 import xml.etree.ElementTree as ET
+
+# The self-check's safe mode (selfcheck.py), beside this file however this file is loaded.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import safemode  # noqa: E402
 
 CONFIG_XML = '/conf/config.xml'
 
@@ -253,17 +259,13 @@ def default_gateway_name():
     return first
 
 
-def gateway():
-    """What the default gateway is doing, as far as dpinger will say.
+def dpinger_answers():
+    """[(socket path, its answer)] of every dpinger status socket that answers.
 
-    Returns {'name', 'rtt_ms', 'loss', 'state'} or None when this firewall has
-    no monitored gateway at all. state is 'up', 'loss', 'down', or 'unknown' -
-    the last meaning dpinger is watching the gateway but has nothing to report
-    yet, which is not the same thing as a gateway that does not answer.
+    Read here for gateway() and for the self-check (selfcheck.py), which judges
+    each answer against what gateway() takes from it.
     """
-    wanted = default_gateway_name()
-    answers = {}
-
+    out = []
     for path in sorted(glob.glob(DPINGER_SOCKETS)):
         try:
             stream = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
@@ -273,7 +275,27 @@ def gateway():
             stream.close()
         except (OSError, socket.error):
             continue
+        out.append((path, raw))
+    return out
 
+
+def gateway():
+    """What the default gateway is doing, as far as dpinger will say.
+
+    Returns {'name', 'rtt_ms', 'loss', 'state'} or None when this firewall has
+    no monitored gateway at all. state is 'up', 'loss', 'down', or 'unknown' -
+    the last meaning dpinger is watching the gateway but has nothing to report
+    yet, which is not the same thing as a gateway that does not answer - or
+    'unread', while the self-check has the gateway's status switched off: what
+    dpinger answers was not what is read here when it last looked, and no
+    verdict is better than a wrong one. rtt_ms is None then.
+    """
+    wanted = default_gateway_name()
+    if safemode.off('gateway'):
+        return {'name': wanted or '', 'rtt_ms': None, 'loss': 0, 'state': 'unread'}
+    answers = {}
+
+    for _path, raw in dpinger_answers():
         # "WAN_1G_DHCP 14077 2137 0" - name, round trip and its deviation in
         # microseconds, then loss as a whole percentage.
         fields = raw.split()
@@ -554,6 +576,9 @@ def wan(width, height, options):
 
     if state is None:
         verdict = 'no gateway'
+    elif state['state'] == 'unread':
+        # The self-check has the gateway's status switched off. Sixteen columns.
+        verdict = 'not read now'
     elif state['state'] == 'down':
         verdict = 'DOWN'
     elif state['state'] == 'unknown':

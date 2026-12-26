@@ -144,6 +144,9 @@ def _gateway():
         return _lines('Gateway', 'none monitored')
     rtt = found.get('rtt_ms')
     state = found.get('state') or 'unknown'
+    if state == 'unread':
+        # The self-check has the gateway's status switched off (screens.gateway()).
+        return _lines('GW %s' % (found.get('name') or ''), 'not read now')
     return _lines('GW %s' % (found.get('name') or ''),
                   state + (' %dms' % round(rtt) if isinstance(rtt, (int, float)) else ''))
 
