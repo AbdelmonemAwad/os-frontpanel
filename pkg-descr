@@ -33,6 +33,13 @@ rotate on a timer whether the keys work or not.
 Plugin Changelog
 ================
 
+1.0.13
+
+* Self-check at boot and after updates, and a safe mode for the gateway's
+  status
+* A new install starts the panel where the settings kept from before have
+  it on
+
 1.0.12
 
 * On a panel the plugin draws itself, such as the XGS 3300's, System:
