@@ -114,8 +114,18 @@ fi
 # because a restart blanks the panel for a second or two and the owner may well be
 # standing in front of it. Say so and let them choose the moment.
 if [ -x /usr/local/etc/rc.d/frontpanel ] && /usr/local/etc/rc.d/frontpanel status > /dev/null 2>&1; then
-	echo "the panel is still running the code that was installed before this one;"
-	echo "restart it from the page, or with:  configctl frontpanel restart"
+	echo "the panel is still running the code that was installed before this one: until it is restarted it"
+	echo "may go on showing a status the self-check has switched off. Restart it from the page, or with:"
+	echo "  configctl frontpanel restart"
 else
 	echo "nothing is running yet: the panel stays dark until it is enabled on that page"
 fi
+
+# selfcheck: begin - written by os-xgs-npu's tools/selfcheck/generate.py from selfcheck.json
+# The self-check (selfcheck.py), as after every install or update of the plugin. pkg is still in its
+# transaction here, so it is started detached and waits (--wait) until pkg and OPNsense's firmware run have
+# ended. install/install.sh runs the same.
+if [ -x /usr/local/opnsense/scripts/frontpanel/selfcheck.py ]; then
+	/usr/sbin/daemon -f /usr/local/opnsense/scripts/frontpanel/selfcheck.py --after install --wait > /dev/null 2>&1 || true
+fi
+# selfcheck: end

@@ -82,6 +82,7 @@
     "bootup"
   ],
   "configd": [
+    "system halt",
     "system reboot",
     "webgui restart"
   ],
@@ -95,6 +96,12 @@
     "saveFormToEndpoint",
     "updateServiceControlUI"
   ],
+  "texts": {
+    "/usr/local/etc/inc/plugins.inc.d/dpinger.inc": [
+      "$frmt[] = '-i %s';",
+      "\"/var/run/dpinger_{$name}.sock\""
+    ]
+  },
   "unchecked": {
     "/usr/local/etc/LCDd.conf.sample": "LCDproc's, the lcdproc package's",
     "/usr/local/opnsense/mvc/app/models/OPNsense/XGS/Menu/Menu.xml": "os-xgs-npu's",

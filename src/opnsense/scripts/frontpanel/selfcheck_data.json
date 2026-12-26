@@ -1,0 +1,299 @@
+{
+ "kit": 1,
+ "models": [
+  "OPNsense\\FrontPanel\\FrontPanel"
+ ],
+ "opnsense": [
+  {
+   "entry": "/usr/local/etc/rc.configure_plugins",
+   "part": null,
+   "section": "files"
+  },
+  {
+   "entry": "/usr/local/etc/rc.d/configd",
+   "part": null,
+   "section": "files"
+  },
+  {
+   "entry": "/usr/local/opnsense/mvc/app/config/config.php",
+   "part": null,
+   "section": "files"
+  },
+  {
+   "entry": "/usr/local/opnsense/mvc/script/load_phalcon.php",
+   "part": null,
+   "section": "files"
+  },
+  {
+   "entry": "/usr/local/opnsense/mvc/script/run_migrations.php",
+   "part": null,
+   "section": "files"
+  },
+  {
+   "entry": "/usr/local/opnsense/scripts/firmware/register.php",
+   "part": null,
+   "section": "files"
+  },
+  {
+   "entry": "/usr/local/sbin/opnsense-version",
+   "part": null,
+   "section": "files"
+  },
+  {
+   "entry": "OPNsense\\Base\\ApiMutableModelControllerBase",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\ApiMutableModelControllerBase::addBase",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\ApiMutableModelControllerBase::delBase",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\ApiMutableModelControllerBase::getAction",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\ApiMutableModelControllerBase::getBase",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\ApiMutableModelControllerBase::getModel",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\ApiMutableModelControllerBase::save",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\ApiMutableModelControllerBase::searchBase",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\ApiMutableModelControllerBase::setActionHook",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\ApiMutableModelControllerBase::setBase",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\ApiMutableModelControllerBase::toggleBase",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\ApiMutableModelControllerBase::validate",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\ApiMutableServiceControllerBase",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\ApiMutableServiceControllerBase::reconfigureAction",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\ApiMutableServiceControllerBase::reconfigureForceRestart",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\ApiMutableServiceControllerBase::serviceEnabled",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\ApiMutableServiceControllerBase::statusAction",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\BaseModel",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\BaseModel::performValidation",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\BaseModelMigration",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\BaseModelMigration::run",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\FieldTypes\\ArrayField",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\FieldTypes\\BooleanField",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\FieldTypes\\CSVListField",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\FieldTypes\\IntegerField",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\FieldTypes\\InterfaceField",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\FieldTypes\\OptionField",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\FieldTypes\\TextField",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\IndexController",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\IndexController::getForm",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\IndexController::getFormGrid",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\IndexController::indexAction",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\Messages\\Message",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Core\\Backend",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Core\\Backend::configdRun",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Core\\Backend::configdpRun",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Core\\Config",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Core\\Config::getInstance",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Core\\Config::object",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "configd_run",
+   "part": null,
+   "section": "functions"
+  },
+  {
+   "entry": "system halt",
+   "part": null,
+   "section": "configd"
+  },
+  {
+   "entry": "system reboot",
+   "part": null,
+   "section": "configd"
+  },
+  {
+   "entry": "webgui restart",
+   "part": null,
+   "section": "configd"
+  },
+  {
+   "entry": "/usr/local/etc/inc/plugins.inc.d/dpinger.inc: $frmt[] = '-i %s';",
+   "part": null,
+   "path": "/usr/local/etc/inc/plugins.inc.d/dpinger.inc",
+   "section": "texts",
+   "text": "$frmt[] = '-i %s';"
+  },
+  {
+   "entry": "/usr/local/etc/inc/plugins.inc.d/dpinger.inc: \"/var/run/dpinger_{$name}.sock\"",
+   "part": null,
+   "path": "/usr/local/etc/inc/plugins.inc.d/dpinger.inc",
+   "section": "texts",
+   "text": "\"/var/run/dpinger_{$name}.sock\""
+  }
+ ],
+ "own": [
+  "/usr/local/etc/cron.d/frontpanel-selfcheck",
+  "/usr/local/etc/inc/plugins.inc.d/frontpanel.inc",
+  "/usr/local/etc/rc.d/frontpanel",
+  "/usr/local/etc/rc.syshook.d/start/50-frontpanel-selfcheck",
+  "/usr/local/etc/rc.syshook.d/update/50-frontpanel-selfcheck",
+  "/usr/local/opnsense/mvc/app/library/OPNsense/System/Status/FrontPanelSelfCheckStatus.php",
+  "/usr/local/opnsense/scripts/frontpanel/config.py",
+  "/usr/local/opnsense/scripts/frontpanel/frontpanel.py",
+  "/usr/local/opnsense/scripts/frontpanel/menu.py",
+  "/usr/local/opnsense/scripts/frontpanel/safemode.py",
+  "/usr/local/opnsense/scripts/frontpanel/screens.py",
+  "/usr/local/opnsense/scripts/frontpanel/selfcheck.py",
+  "/usr/local/opnsense/scripts/frontpanel/selfcheck_core.py",
+  "/usr/local/opnsense/scripts/frontpanel/selfcheck_data.json",
+  "/usr/local/opnsense/scripts/frontpanel/selfcheck_probe.php",
+  "/usr/local/opnsense/service/conf/actions.d/actions_frontpanel.conf"
+ ],
+ "parts": {
+  "gateway": "the gateway's status"
+ },
+ "plugin": "os-frontpanel",
+ "record": "/var/db/os-frontpanel/selfcheck.json",
+ "services": true,
+ "state_dir": "/var/db/os-frontpanel",
+ "tag": "front-panel",
+ "title": "Front Panel"
+}
