@@ -77,7 +77,11 @@ Three things to notice, because each of them catches somebody out:
 - **`kenv` output contains your serial number.** `smbios.system.serial` is a real identifier of your
   machine. Redact it before you paste the output into a public issue; nothing here needs it.
 
-If all three of `maker`, `product` and `version` are useless on your box, stop and say so in the
+Two more fields can be matched on: `serial`, the board's serial, which on some boards carries the assembly
+number, and `system`, the system block's version as it is (`smbios.system.version`), whatever the board says
+of its own. The XGS models are told apart by `system`: `4300r1`, `118Wr1`.
+
+If all of these are useless on your box, stop and say so in the
 issue rather than inventing a match. An appliance that does not identify itself needs a different
 approach, and I would rather know that than guess.
 

@@ -221,14 +221,234 @@
       ],
       "hint": "Proposed from the board: these models are built on the XGS 3300's board, AMDA0202, on which this panel was confirmed at 9600, and an XGS 3100's owner saw the 2400 signature - scattered x-with-a-bar characters - under the general entry. Press Test after applying: two lines of text read right on the panel confirm it."
     },
+    "xgs-4300-4580": {
+      "display": "XGS 4300, 4380, 4500 and 4580 front panel",
+      "comment": [
+        "The 1U models of the OCTEON TX2 family, matched on the system block's version (4300r1, 4500r3).",
+        "Every XGS display has the same program, the same setting and the same serial port as the XGS 3300's on",
+        "the vendor's system, so this entry offers what was confirmed on the XGS 3300 and 3100. Until it was here",
+        "these models took the general XGS entry, and that entry LCDproc's own 2400, at which these panels draw",
+        "scattered x-with-a-bar characters."
+      ],
+      "match": {
+        "maker": "^Sophos$",
+        "product": "^XGS$",
+        "system": "^(4300|4380|4500|4580)[Rr][0-9]+$"
+      },
+      "driver": "hd44780",
+      "options": {
+        "ConnectionType": "ezio",
+        "Device": "/dev/cuau1",
+        "Size": "20x2",
+        "Keypad": "yes",
+        "Speed": "9600"
+      },
+      "direct": true,
+      "keybytes": {
+        "A": "Enter",
+        "B": "Escape",
+        "C": "Up",
+        "D": "Down"
+      },
+      "keylabels": {
+        "Enter": "Enter",
+        "Escape": "Esc",
+        "Up": "Up arrow",
+        "Down": "Down arrow"
+      },
+      "speed": {
+        "bus_delay": 2,
+        "refresh_seconds": 4,
+        "heartbeat": false
+      },
+      "confirmed": "",
+      "notes": [
+        "Speed=9600 is required. ConnectionType=ezio on its own fixes the line at 2400, which is right for the XG 330 rev 2 and wrong here: at 2400 this panel draws scattered x-with-a-bar characters - HD44780 code 0xF8 - which is the signature of bytes arriving at a quarter of the receiver's rate. A long start bit fills the low three bits with zeros and the next long bit fills the rest with ones.",
+        "Heartbeat stays off, as on the XG 330: the panel has no programmable character for it.",
+        "The keys are not read by LCDd here. The bridge never answers LCDd's key request (FE 06) and sends a letter of its own accord instead, which LCDd would discard - so LCDd is told Keypad=no and the plugin reads the port itself.",
+        "The panel is not drawn by LCDd either. Its bridge carries out no positioning command at all - clear, home and the line addresses are swallowed and do nothing - and writes every character at a cursor that runs round all forty cells, the first row and then the second. LCDd rewrites only what changed, so each update moved the whole picture by however many characters it wrote. The plugin draws this panel itself, always forty characters at once, which leaves the cursor where it was; the owner lines the text up once from the Buttons tab."
+      ],
+      "hint": "Proposed from the XGS panels read so far: 20 characters by 2 lines at 9600, on the second serial port. Press Test after applying: two lines of text read right on the panel confirm it on this model. If the text starts in the wrong place, Align the text, on the Buttons tab, moves it."
+    },
+    "xgs-5500-6580": {
+      "display": "XGS 5500, 5510, 5580, 6500, 6510 and 6580 front panel",
+      "comment": [
+        "The larger models of the OCTEON TX2 family, matched and offered as the XGS 4300 to 4580 above."
+      ],
+      "match": {
+        "maker": "^Sophos$",
+        "product": "^XGS$",
+        "system": "^(5500|5510|5580|6500|6510|6580)[Rr][0-9]+$"
+      },
+      "driver": "hd44780",
+      "options": {
+        "ConnectionType": "ezio",
+        "Device": "/dev/cuau1",
+        "Size": "20x2",
+        "Keypad": "yes",
+        "Speed": "9600"
+      },
+      "direct": true,
+      "keybytes": {
+        "A": "Enter",
+        "B": "Escape",
+        "C": "Up",
+        "D": "Down"
+      },
+      "keylabels": {
+        "Enter": "Enter",
+        "Escape": "Esc",
+        "Up": "Up arrow",
+        "Down": "Down arrow"
+      },
+      "speed": {
+        "bus_delay": 2,
+        "refresh_seconds": 4,
+        "heartbeat": false
+      },
+      "confirmed": "",
+      "notes": [
+        "Speed=9600 is required. ConnectionType=ezio on its own fixes the line at 2400, which is right for the XG 330 rev 2 and wrong here: at 2400 this panel draws scattered x-with-a-bar characters - HD44780 code 0xF8 - which is the signature of bytes arriving at a quarter of the receiver's rate. A long start bit fills the low three bits with zeros and the next long bit fills the rest with ones.",
+        "Heartbeat stays off, as on the XG 330: the panel has no programmable character for it.",
+        "The keys are not read by LCDd here. The bridge never answers LCDd's key request (FE 06) and sends a letter of its own accord instead, which LCDd would discard - so LCDd is told Keypad=no and the plugin reads the port itself.",
+        "The panel is not drawn by LCDd either. Its bridge carries out no positioning command at all - clear, home and the line addresses are swallowed and do nothing - and writes every character at a cursor that runs round all forty cells, the first row and then the second. LCDd rewrites only what changed, so each update moved the whole picture by however many characters it wrote. The plugin draws this panel itself, always forty characters at once, which leaves the cursor where it was; the owner lines the text up once from the Buttons tab."
+      ],
+      "hint": "Proposed from the XGS panels read so far: 20 characters by 2 lines at 9600, on the second serial port. Press Test after applying: two lines of text read right on the panel confirm it on this model. If the text starts in the wrong place, Align the text, on the Buttons tab, moves it."
+    },
+    "xgs-7500-8500": {
+      "display": "XGS 7500, 7580 and 8500 front panel",
+      "comment": [
+        "The OCTEON TX2 98XX family, matched and offered as the XGS 4300 to 4580 above."
+      ],
+      "match": {
+        "maker": "^Sophos$",
+        "product": "^XGS$",
+        "system": "^(7500|7580|8500)[Rr][0-9]+$"
+      },
+      "driver": "hd44780",
+      "options": {
+        "ConnectionType": "ezio",
+        "Device": "/dev/cuau1",
+        "Size": "20x2",
+        "Keypad": "yes",
+        "Speed": "9600"
+      },
+      "direct": true,
+      "keybytes": {
+        "A": "Enter",
+        "B": "Escape",
+        "C": "Up",
+        "D": "Down"
+      },
+      "keylabels": {
+        "Enter": "Enter",
+        "Escape": "Esc",
+        "Up": "Up arrow",
+        "Down": "Down arrow"
+      },
+      "speed": {
+        "bus_delay": 2,
+        "refresh_seconds": 4,
+        "heartbeat": false
+      },
+      "confirmed": "",
+      "notes": [
+        "Speed=9600 is required. ConnectionType=ezio on its own fixes the line at 2400, which is right for the XG 330 rev 2 and wrong here: at 2400 this panel draws scattered x-with-a-bar characters - HD44780 code 0xF8 - which is the signature of bytes arriving at a quarter of the receiver's rate. A long start bit fills the low three bits with zeros and the next long bit fills the rest with ones.",
+        "Heartbeat stays off, as on the XG 330: the panel has no programmable character for it.",
+        "The keys are not read by LCDd here. The bridge never answers LCDd's key request (FE 06) and sends a letter of its own accord instead, which LCDd would discard - so LCDd is told Keypad=no and the plugin reads the port itself.",
+        "The panel is not drawn by LCDd either. Its bridge carries out no positioning command at all - clear, home and the line addresses are swallowed and do nothing - and writes every character at a cursor that runs round all forty cells, the first row and then the second. LCDd rewrites only what changed, so each update moved the whole picture by however many characters it wrote. The plugin draws this panel itself, always forty characters at once, which leaves the cursor where it was; the owner lines the text up once from the Buttons tab."
+      ],
+      "hint": "Proposed from the XGS panels read so far: 20 characters by 2 lines at 9600, on the second serial port. Press Test after applying: two lines of text read right on the panel confirm it on this model. If the text starts in the wrong place, Align the text, on the Buttons tab, moves it."
+    },
+    "xgs-2180-3380": {
+      "display": "XGS 2180, 2380, 3180 and 3380 front panel",
+      "comment": [
+        "The GR family, which has no coprocessor and has the same display, matched and offered as the XGS 4300",
+        "to 4580 above."
+      ],
+      "match": {
+        "maker": "^Sophos$",
+        "product": "^XGS$",
+        "system": "^(2180|2380|3180|3380)[Rr][0-9]+$"
+      },
+      "driver": "hd44780",
+      "options": {
+        "ConnectionType": "ezio",
+        "Device": "/dev/cuau1",
+        "Size": "20x2",
+        "Keypad": "yes",
+        "Speed": "9600"
+      },
+      "direct": true,
+      "keybytes": {
+        "A": "Enter",
+        "B": "Escape",
+        "C": "Up",
+        "D": "Down"
+      },
+      "keylabels": {
+        "Enter": "Enter",
+        "Escape": "Esc",
+        "Up": "Up arrow",
+        "Down": "Down arrow"
+      },
+      "speed": {
+        "bus_delay": 2,
+        "refresh_seconds": 4,
+        "heartbeat": false
+      },
+      "confirmed": "",
+      "notes": [
+        "Speed=9600 is required. ConnectionType=ezio on its own fixes the line at 2400, which is right for the XG 330 rev 2 and wrong here: at 2400 this panel draws scattered x-with-a-bar characters - HD44780 code 0xF8 - which is the signature of bytes arriving at a quarter of the receiver's rate. A long start bit fills the low three bits with zeros and the next long bit fills the rest with ones.",
+        "Heartbeat stays off, as on the XG 330: the panel has no programmable character for it.",
+        "The keys are not read by LCDd here. The bridge never answers LCDd's key request (FE 06) and sends a letter of its own accord instead, which LCDd would discard - so LCDd is told Keypad=no and the plugin reads the port itself.",
+        "The panel is not drawn by LCDd either. Its bridge carries out no positioning command at all - clear, home and the line addresses are swallowed and do nothing - and writes every character at a cursor that runs round all forty cells, the first row and then the second. LCDd rewrites only what changed, so each update moved the whole picture by however many characters it wrote. The plugin draws this panel itself, always forty characters at once, which leaves the cursor where it was; the owner lines the text up once from the Buttons tab."
+      ],
+      "hint": "Proposed from the XGS panels read so far: 20 characters by 2 lines at 9600, on the second serial port. Press Test after applying: two lines of text read right on the panel confirm it on this model. If the text starts in the wrong place, Align the text, on the Buttons tab, moves it."
+    },
+    "xgs-desktop-armada": {
+      "display": "Sophos XGS desktop, no front panel",
+      "comment": [
+        "The XGS 87 to 138: boards AMDA0200, AMDA0201, AMDA0208 and AMDA0224.",
+        "The ARMADA desktops have no display and no keys: the vendor's datasheets give them none. Without",
+        "this entry they match the XGS entry below and are offered its 20x2 panel, which they do not have.",
+        "Matched on the assembly number in the planar serial, as os-xgs-npu's models.py reads it (the XGS",
+        "136's carries AMDA0201-0003)."
+      ],
+      "match": {
+        "maker": "^Sophos$",
+        "product": "^XGS$",
+        "serial": "AMDA0200-|AMDA0201-|AMDA0208-|AMDA0224-"
+      },
+      "driver": "",
+      "options": {},
+      "confirmed": "",
+      "hint": "This model has no front panel: no display and no keys, so there is nothing for this plugin to light. If yours has one, choose a driver and a port by hand and send what worked."
+    },
+    "xgs-desktop-topaz": {
+      "display": "Sophos XGS desktop, no front panel",
+      "comment": [
+        "The XGS 88, 108, 118 and 128, and their w models.",
+        "The TOPAZ desktops have no display and no keys either, by the vendor's datasheet. Matched on the",
+        "system product XGS and the system version (88r1, 118Wr1), as os-xgs-npu's models.py names them:",
+        "their planar serial is not known to carry the assembly."
+      ],
+      "match": {
+        "product": "^XGS$",
+        "system": "^(88|108|118|128)[Ww]?[Rr][0-9]+$"
+      },
+      "driver": "",
+      "options": {},
+      "confirmed": "",
+      "hint": "This model has no front panel: no display and no keys, so there is nothing for this plugin to light. If yours has one, choose a driver and a port by hand and send what worked."
+    },
     "sophos-xgs-family": {
       "display": "Sophos XGS (panel not confirmed on this model)",
       "comment": [
-        "A Sophos XGS whose model nobody has watched here, ahead of the general entry below for one",
-        "thing: the size. The XGS panels seen so far - the 3300's and a 3100's, one board - are 20",
-        "characters by 2 lines, and the general entry's 16x2 is the older XG panels' size: an XGS 3100",
-        "owner's settings came from it at 16x2 (issue 901). Everything else is the general entry's,",
-        "and offered as a guess the same way."
+        "A Sophos XGS no entry above names, ahead of the general entry below for two things: the size and",
+        "the line's speed. Every XGS panel read so far is 20 characters by 2 lines at 9600; the general",
+        "entry's 16x2 at LCDproc's own 2400 is the older XG panels'. An XGS 3100 owner's settings once came",
+        "from it at 16x2 (issue 901). Offered as a guess the same way."
       ],
       "match": {
         "maker": "^Sophos$",
@@ -239,13 +459,21 @@
         "ConnectionType": "ezio",
         "Device": "/dev/cuau1",
         "Size": "20x2",
-        "Keypad": "yes"
+        "Keypad": "yes",
+        "Speed": "9600"
       },
-      "keymap": {
-        "KeyMatrix_4_1": "Down",
-        "KeyMatrix_4_2": "Escape",
-        "KeyMatrix_4_3": "Up",
-        "KeyMatrix_4_4": "Enter"
+      "direct": true,
+      "keybytes": {
+        "A": "Enter",
+        "B": "Escape",
+        "C": "Up",
+        "D": "Down"
+      },
+      "keylabels": {
+        "Enter": "Enter",
+        "Escape": "Esc",
+        "Up": "Up arrow",
+        "Down": "Down arrow"
       },
       "speed": {
         "bus_delay": 2,
@@ -253,7 +481,7 @@
         "heartbeat": false
       },
       "confirmed": "",
-      "hint": "Nobody has confirmed this model yet. XGS panels confirmed so far - on an XGS 3300 and an XGS 3100 - are 20 characters by 2 lines, so 20x2 is proposed here; older XG models keep 16x2. Press Test after applying: two lines of text read right on the panel confirm it. The key map is copied from XG 330 rev 2 and is a guess here: measure it with the key test before you trust which button is which."
+      "hint": "No entry names this model. The XGS panels read so far are 20 characters by 2 lines at 9600, so that is proposed here; older XG models keep 16x2 at 2400. Press Test after applying: two lines of text read right on the panel confirm it."
     },
     "sophos-xg-family": {
       "display": "Sophos XG / XGS (panel not confirmed on this model)",

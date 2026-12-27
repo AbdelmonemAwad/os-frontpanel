@@ -35,6 +35,7 @@ ROOT = os.path.dirname(HERE)
 SCRIPTS = os.path.join(ROOT, 'src', 'opnsense', 'scripts', 'frontpanel')
 MIGRATION = os.path.join(ROOT, 'src', 'opnsense', 'mvc', 'app', 'models', 'OPNsense', 'FrontPanel',
                          'Migrations', 'M1_3_0.php')
+ENABLE = os.path.join(ROOT, 'install', 'enable.sh')
 failures = 0
 
 
@@ -270,6 +271,82 @@ check('an XGS 2100 still has the board entry',
       matched(maker=MAKER, product='XGS', version='', serial='AMDA0202-0001 0123'), BOARD)
 check('which is still unconfirmed', PANELS[BOARD]['confirmed'], '')
 check('an XGS 3300 still has its own', matched(maker=MAKER, product='XGS', version='17', serial=''), XGS3300)
+# the desktops have no front panel: an entry that proposes nothing, ahead of the XGS family's 20x2
+DESK = [k for k, v in PANELS.items() if v.get('display', '').endswith('no front panel')]
+check('two desktop entries', len(DESK), 2)
+check('which propose nothing', [(PANELS[k]['driver'], PANELS[k]['options']) for k in DESK], [('', {}), ('', {})])
+check('an XGS 136 is a desktop', matched(maker=MAKER, product='XGS', version='08', serial='XYZAMDA0201-000312345678')
+      in DESK, True)
+check('an XGS 87 too', matched(maker=MAKER, product='XGS', version='03', serial='XYZAMDA0200-000112345678') in DESK, True)
+check('an XGS 118w by its system version',
+      matched(maker=MAKER, product='XGS', version='03', system='118Wr1', serial='') in DESK, True)
+check('an XGS 4500 is not', matched(maker=MAKER, product='XGS', version='4500r3', system='4500r3', serial='') in DESK, False)
+check('nor an XGS 2100', matched(maker=MAKER, product='XGS', version='', serial='AMDA0202-0001 0123'), BOARD)
+
+# --- every XGS model with a display ---------------------------------------------------------------
+
+# An entry names it, by the system block's version and whatever the board says of its own (a bare revision
+# number, as on the boards read so far, or anything else), and offers what every XGS panel read so far takes.
+# Left to the general entry's ezio these panels were spoken to at 2400 and drew x-with-a-bar characters.
+for name, models in (
+        ('xgs-2180-3380', '2180 2380 3180 3380'),
+        ('xgs-4300-4580', '4300 4380 4500 4580'),
+        ('xgs-5500-6580', '5500 5510 5580 6500 6510 6580'),
+        ('xgs-7500-8500', '7500 7580 8500')):
+    for model in models.split():
+        for board_version in ('06', 'A4', ''):
+            for revision in ('r1', 'r3'):
+                said = model + revision
+                fields = dict(maker=MAKER, product='XGS', serial='', system=said,
+                              version=said if board_version in ('06', '') else board_version)
+                key, one = config.match_panel(table, fields)
+                if key != name:
+                    check('XGS %s, board version %r' % (said, board_version), key, name)
+        check('an XGS %s is named by %s' % (model, name),
+              (key, 'XGS' in one['display'] and model in one['display']), (name, True))
+    one = PANELS[name]
+    check('%s: 9600, 20x2, the second serial port, drawn by the plugin' % name,
+          (one['options'], one['direct'], sorted(one['keybytes'].values())),
+          (PANELS[BOARD]['options'], True, ['Down', 'Enter', 'Escape', 'Up']))
+    check('%s: not confirmed, and says how to' % name, (one['confirmed'], 'Press Test' in one['hint']), ('', True))
+    saved = dict(config.DEFAULTS, driver='hd44780', connection='ezio', device='/dev/cuau1', size='20x2')
+    check('%s: the speed the port is opened at, and by whom' % name,
+          (config.serial_speed(saved, one), config.draws_direct(saved, one)), (9600, True))
+check('another maker\'s 4300r1 is not one',
+      matched(maker='Other', product='XGS', version='4300r1', system='4300r1', serial=''), 'generic')
+check('nor is a model number inside a longer one',
+      matched(maker=MAKER, product='XGS', version='14300r1', system='14300r1', serial='') == 'xgs-4300-4580', False)
+FAMILY = next(k for k, v in PANELS.items() if v.get('match') == {'maker': PANELS[XGS3300]['match']['maker'], 'product': '^XGS$'})
+check('an XGS no entry names has the general XGS entry, at 9600 too',
+      (matched(maker=MAKER, product='XGS', version='9900r1', system='9900r1', serial=''),
+       PANELS[FAMILY]['options'].get('Speed'), PANELS[FAMILY]['direct']), (FAMILY, '9600', True))
+OLDER = next(k for k, v in PANELS.items() if v.get('match') == {'maker': PANELS[XGS3300]['match']['maker']})
+check('the XG models keep theirs: 16x2, and no speed of its own',
+      [(PANELS[k]['options']['Size'], PANELS[k]['options'].get('Speed'), PANELS[k].get('direct')) for k in (XG330, OLDER)],
+      [('16x2', None, None)] * 2)
+
+
+def kenv(text):
+    run, config._run = config._run, lambda args: text
+    try:
+        return config.smbios()
+    finally:
+        config._run = run
+
+
+SAID = '''smbios.planar.maker="%s"
+smbios.planar.product="XGS"
+smbios.planar.version="06"
+smbios.planar.serial="0123456789"
+smbios.system.maker="%s"
+smbios.system.product="XGS"
+smbios.system.version="4300r1"
+''' % (MAKER, MAKER)
+check('what kenv says of an XGS 4300 finds its entry',
+      (kenv(SAID)['system'], config.match_panel(table, kenv(SAID))[0]), ('4300r1', 'xgs-4300-4580'))
+check('and where the board names a revision with a letter',
+      config.match_panel(table, kenv(SAID.replace('"06"', '"REV A4"')))[0], 'xgs-4300-4580')
+check('a machine that says nothing of itself', kenv('')['system'], '')
 
 # --- the heartbeat, and what differs from the entry ----------------------------------------------
 
@@ -373,6 +450,62 @@ if frontpanel is not None:
     panel.key('Left')
     panel.resume(panel.pinned_at + frontpanel.PINNED_SECONDS * 10)
     check('the hold key still holds until it is pressed again', panel.pinned, 'wan')
+
+    # The Diagnostics tab's report: an entry with a driver is a proposal; a desktop's, with none, is a
+    # hint only - no "Matched entry", no unconfirmed-proposal warning, nothing to put in the settings.
+    def report(**fields):
+        saved = (frontpanel.config.smbios, frontpanel.config.serial_devices,
+                 frontpanel.config.settings, frontpanel.config.installed_drivers)
+        frontpanel.config.smbios = lambda: dict(fields)
+        frontpanel.config.serial_devices = lambda: []
+        frontpanel.config.settings = lambda root=None: dict(frontpanel.config.DEFAULTS)
+        frontpanel.config.installed_drivers = lambda: []
+        try:
+            return frontpanel.panels()
+        finally:
+            (frontpanel.config.smbios, frontpanel.config.serial_devices,
+             frontpanel.config.settings, frontpanel.config.installed_drivers) = saved
+
+    for name, fields in (
+            ('an XGS 136', dict(maker=MAKER, product='XGS', version='08', serial='XYZAMDA0201-000312345678')),
+            ('an XGS 118w', dict(maker=MAKER, product='XGS', version='118Wr1', system='118Wr1', serial=''))):
+        shown = report(**fields)
+        check('%s: the desktop entry, as a hint and not a proposal' % name,
+              (shown['match'] in DESK, shown['matched'], shown['differs'], bool(shown['panel'].get('hint'))),
+              (True, False, [], True))
+    shown = report(maker=MAKER, product='XGS', version='17', serial='')
+    check('an XGS 3300: its own entry, a proposal', (shown['match'], shown['matched']), (XGS3300, True))
+    shown = report(maker='Other', product='', version='', serial='')
+    check('a machine nothing matches: the general entry, not a proposal', (shown['match'], shown['matched']),
+          ('generic', False))
+
+    # An image's first boot (install/enable.sh): what it says of a panel it leaves off. Its PHP is run as
+    # it stands but for the framework's loader, on the same report; none of these reaches the model.
+    def first_boot(**fields):
+        with open(ENABLE, encoding='utf-8') as handle:
+            code = handle.read().split("/usr/local/bin/php -r '", 1)[1].split("\n'\n", 1)[0]
+        loader = 'require_once "/usr/local/opnsense/mvc/script/load_phalcon.php";'
+        if code.count(loader) != 1:
+            return 'the loader is not where this test looks for it'
+        out = subprocess.run(['php', '-r', code.replace(loader, '')], capture_output=True, text=True,
+                             env=dict(os.environ, FP_REPORT=json.dumps(report(**fields))))
+        return (out.returncode, out.stdout.strip() or out.stderr.strip())
+
+    if shutil.which('php'):
+        for name, fields, said in (
+                ('an XGS 136', dict(maker=MAKER, product='XGS', version='08', serial='XYZAMDA0201-000312345678'),
+                 'this model has no front panel (xgs-desktop-armada)'),
+                ('an XGS 118w', dict(maker=MAKER, product='XGS', version='118Wr1', system='118Wr1', serial=''),
+                 'this model has no front panel (xgs-desktop-topaz)'),
+                ('an XGS 2100', dict(maker=MAKER, product='XGS', version='', serial='AMDA0202-0001 0123'),
+                 'the entry for this machine (%s) has not been confirmed on the hardware' % BOARD),
+                ('an XGS 4500', dict(maker=MAKER, product='XGS', version='4500r3', system='4500r3', serial=''),
+                 'the entry for this machine (xgs-4300-4580) has not been confirmed on the hardware'),
+                ('a machine nothing matches', dict(maker='Other', product='', version='', serial=''),
+                 'no entry in the appliance table matches this machine')):
+            check('the first boot of an image on %s' % name, first_boot(**fields), (0, 'front panel left off: ' + said))
+    else:
+        print('skip the first boot of an image: no php here')
 
 print('%d failed' % failures if failures else 'all passed')
 sys.exit(1 if failures else 0)
