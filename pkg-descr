@@ -33,6 +33,11 @@ rotate on a timer whether the keys work or not.
 Plugin Changelog
 ================
 
+1.0.14
+
+* Every XGS model with a display has an entry, at the speed its panel
+  listens at
+
 1.0.13
 
 * A self-check at boot, after every update of OPNsense or of the plugin,
