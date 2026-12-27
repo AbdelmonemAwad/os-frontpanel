@@ -33,6 +33,21 @@ rotate on a timer whether the keys work or not.
 Plugin Changelog
 ================
 
+1.0.14
+
+* The display of an XGS 2180 to 3380, 4300 to 4580, 5500 to 6580 and
+  7500 to 8500 showed x-shaped characters instead of text: no entry
+  named these models, and the general one ran the panel's line at 2400,
+  where these panels listen at 9600. Each has an entry of its own now,
+  and the plugin draws the panel itself (#82)
+* After the update press Apply once on System: Front Panel, on an
+  appliance whose panel already runs
+* The XGS desktops, 87 to 138 and 88 to 128, are told that they have no
+  front panel. They were offered a display they do not have
+* The Diagnostics tab lists the line speed among what it proposes
+* The XGS 3300, 3100, 2300 and 2100 and the XG models keep their entries
+  as they were
+
 1.0.13
 
 * A self-check at boot, after every update of OPNsense or of the plugin,
