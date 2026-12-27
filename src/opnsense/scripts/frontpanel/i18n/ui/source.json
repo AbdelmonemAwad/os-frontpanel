@@ -47,6 +47,7 @@
  "Driver",
  "Connection type",
  "Serial port",
+ "Line speed",
  "Size",
  "Nobody has confirmed this proposal on this model yet. It is where to start, not what to expect.",
  "Put these in the settings",
@@ -226,7 +227,6 @@
  "Proposed from the board: these models are built on the XGS 3300's board, AMDA0202, on which this panel was confirmed at 9600, and an XGS 3100's owner saw the 2400 signature - scattered x-with-a-bar characters - under the general entry. Press Test after applying: two lines of text read right on the panel confirm it.",
  "Text starts at offset 24: an XGS 3100's ruler came up with its G in the top left corner (os-xgs-npu issue 901). If the text sits elsewhere on yours, Align the text, on the Buttons tab, sets it.",
  "Sophos XGS (panel not confirmed on this model)",
- "Nobody has confirmed this model yet. XGS panels confirmed so far - on an XGS 3300 and an XGS 3100 - are 20 characters by 2 lines, so 20x2 is proposed here; older XG models keep 16x2. Press Test after applying: two lines of text read right on the panel confirm it. The key map is copied from XG 330 rev 2 and is a guess here: measure it with the key test before you trust which button is which.",
  "XGS 3100 front panel (board AMDA0202-0003)",
  "XGS 3100 (board AMDA0202-0003), 2026-10-30: the display is verified at 9600 - its owner read two lines of text right on the panel at 20x2 and lined them up with Align the text, and the ruler came up with its G in the top left corner, which is where offset 24 starts the text (os-xgs-npu issue 901). The key codes are the XGS 3300's and were not measured on this model.",
  "Throughput interfaces",
@@ -236,5 +236,13 @@
  "on",
  "off",
  "Gateway status",
- "Something %1$s relies on in OPNsense changed, found by its check at boot or after an update. Switched off until a later check passes: %2$s. The rest of %1$s works."
+ "Something %1$s relies on in OPNsense changed, found by its check at boot or after an update. Switched off until a later check passes: %2$s. The rest of %1$s works.",
+ "Sophos XGS desktop, no front panel",
+ "This model has no front panel: no display and no keys, so there is nothing for this plugin to light. If yours has one, choose a driver and a port by hand and send what worked.",
+ "XGS 4300, 4380, 4500 and 4580 front panel",
+ "Proposed from the XGS panels read so far: 20 characters by 2 lines at 9600, on the second serial port. Press Test after applying: two lines of text read right on the panel confirm it on this model. If the text starts in the wrong place, Align the text, on the Buttons tab, moves it.",
+ "XGS 5500, 5510, 5580, 6500, 6510 and 6580 front panel",
+ "XGS 7500, 7580 and 8500 front panel",
+ "XGS 2180, 2380, 3180 and 3380 front panel",
+ "No entry names this model. The XGS panels read so far are 20 characters by 2 lines at 9600, so that is proposed here; older XG models keep 16x2 at 2400. Press Test after applying: two lines of text read right on the panel confirm it."
 ]

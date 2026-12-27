@@ -228,6 +228,9 @@ def smbios():
     # system block's, 'board' keeps what the board said, and an entry may match either.
     system_version = values.get('smbios.system.version', '')
     fields['board'] = ' '.join(x for x in (fields['product'], fields['version']) if x)
+    # The system block's version as it is, whatever the board says of its own: an XGS names its model
+    # there (4300r1, 118Wr1), so an entry for a model matches on it.
+    fields['system'] = system_version
     if fields['version'].strip().isdigit() and system_version and system_version != fields['version']:
         fields['product'] = values.get('smbios.system.product') or fields['product']
         fields['version'] = system_version

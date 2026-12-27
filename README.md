@@ -52,7 +52,7 @@ So for such a panel there is no serial code in this repository. The plugin gener
 configuration from your settings, runs its own service, and hands screens to LCDd as one more LCDproc
 client on the loopback interface. When the panel does not light, the fault is in a configuration file
 you can read rather than in code you cannot. On the XGS 3300, and on the other panels the appliance
-table marks `"direct": true` - the XGS 2100, 2300 and 3100, on the same board - LCDd is not started:
+table marks `"direct": true` - every XGS model with a display - LCDd is not started:
 the plugin's screen client opens the serial port and writes the panel itself
 ([The buttons and the menu](#the-buttons-and-the-menu)).
 
@@ -417,10 +417,33 @@ assembly number, AMDA0202-0003, and confirmed from that owner's report - so the 
 that carries the plugin turns a 3100's panel on ([install/enable.sh](install/enable.sh)); any other
 installation leaves it off until you turn it on. The 2100 and 2300 keep the board's entry, unconfirmed.
 
-Since 1.0.6 (2026-10-31) any other Sophos XGS has an entry of its own, ahead of the general one, for
-its size: the XGS panels seen so far are 20 characters by 2 lines, and the general entry's 16x2 - the
-older XG panels' size, which they keep - had reached that 3100's saved settings. Like the general
-entry, it is a guess and says so.
+Every XGS model with a display has an entry:
+
+| Models | Their entry | Confirmed |
+| --- | --- | --- |
+| XGS 3300 | `sophos-xgs-17` | display and keys |
+| XGS 3100 | `xgs-3100` | display |
+| XGS 2100, 2300 | `sophos-xgs-amda0202` | not yet |
+| XGS 2180, 2380, 3180, 3380 | `xgs-2180-3380` | not yet |
+| XGS 4300, 4380, 4500, 4580 | `xgs-4300-4580` | not yet |
+| XGS 5500, 5510, 5580, 6500, 6510, 6580 | `xgs-5500-6580` | not yet |
+| XGS 7500, 7580, 8500 | `xgs-7500-8500` | not yet |
+
+All of them are offered the same: 20 characters by 2 lines at 9600, on `/dev/cuau1`, drawn by the plugin
+itself. Up to 1.0.13 the last four rows took the general XGS entry, which left the line at LCDproc's own
+2400: at that rate these panels draw scattered x-with-a-bar characters instead of text. An XGS that no
+entry names gets the same values, from the general XGS entry. Each is a proposal until somebody reads two
+lines of text right on that model's panel, and says so.
+
+The desktops are told they have no panel, ahead of that entry: the XGS 87 to 138 (boards AMDA0200,
+AMDA0201, AMDA0208 and AMDA0224, matched on the assembly number as the XGS 3100's entry is) and the
+XGS 88, 108, 118 and 128 (matched on the system version, `88r1`, `118Wr1`), w models included. The
+vendor's datasheets give none of them a display or keys; earlier releases offered them the XGS panel's
+20x2, which they do not have.
+The entry proposes nothing, as the general one does for an unknown machine: the Diagnostics tab shows
+its note alone, with no entry to put in the settings. Of these, only the XGS 136's SMBIOS has been read
+here; a desktop whose SMBIOS reads otherwise is still offered the general XGS entry's guess, marked
+unconfirmed.
 
 Everything else is a choice the page offers you, not hardware somebody has tested. The settings page
 lists the 36 drivers the `lcdproc` package installs, and "support for other appliances" means exactly

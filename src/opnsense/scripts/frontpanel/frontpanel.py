@@ -1764,7 +1764,10 @@ def panels():
         'status': 'ok',
         'smbios': fields,
         'match': key,
-        'matched': key != 'generic',
+        # A proposal is an entry with a driver to propose. One that proposes none - the general entry,
+        # a desktop with no front panel - is a hint and is shown as one, with nothing to put in the
+        # settings and no "nobody has confirmed this proposal" under it.
+        'matched': key != 'generic' and bool(entry.get('driver')),
         'panel': entry,
         'confirmed': bool(entry.get('confirmed')),
         # Whether the plugin draws this panel itself, as the saved settings stand: the

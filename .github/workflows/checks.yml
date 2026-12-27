@@ -228,14 +228,14 @@ jobs:
     uses: AbdelmonemAwad/os-xgs-npu/.github/workflows/plugin-contract.yml@main
 
   # The appliance models this plugin's issue forms offer and the panels it drives (panels.json, every
-  # model of the OCTEON TX family), held to os-xgs-npu's one table of them, and this repository held to
+  # model with a display), held to os-xgs-npu's one table of them, and this repository held to
   # os-xgs-npu's family.json. os-xgs-npu's plugin-family-check workflow.
   family:
     uses: AbdelmonemAwad/os-xgs-npu/.github/workflows/plugin-family-check.yml@main
     with:
       models: |
         .github/ISSUE_TEMPLATE/*.yml:run
-        src/opnsense/scripts/frontpanel/panels.json:octeontx
+        src/opnsense/scripts/frontpanel/panels.json:lcd
 
   # Every source file opens with its SPDX line and its author's copyright line, "Copyright (c) 2026
   # Abdelmonem Awad", in its own comment style: a file without them fails, named. os-xgs-npu's

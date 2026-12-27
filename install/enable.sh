@@ -19,7 +19,8 @@
 # serial port is not a mistake a plugin should make on its own initiative" (frontpanel.py, panels).
 # A confirmed entry is the one case where that mistake has already been ruled out: somebody saw
 # the panel draw text with exactly these settings. Anything less - no match, the family entry, an
-# unconfirmed one - is left off, with the reason printed, and the page still offers it.
+# unconfirmed one - is left off, with the reason printed, and the page still offers it; so is a model
+# whose entry says it has no panel.
 #
 # What it sets is what Apply sets: the driver, the connection, the device, the size and the keypad
 # from the entry; then enabled, the boot switch in rc.conf.d, and LCDd started - what the page's
@@ -47,6 +48,7 @@ $r = json_decode(getenv("FP_REPORT"), true);
 if (!is_array($r) || ($r["status"] ?? "") !== "ok") { echo "front panel left off: no answer from the appliance table\n"; exit(0); }
 $panel = is_array($r["panel"] ?? null) ? $r["panel"] : [];
 $name = $r["match"] ?? "generic";
+if ($name !== "generic" && empty($panel["driver"])) { echo "front panel left off: this model has no front panel (" . $name . ")\n"; exit(0); }
 if (empty($r["matched"])) { echo "front panel left off: no entry in the appliance table matches this machine\n"; exit(0); }
 if (empty($panel["confirmed"])) { echo "front panel left off: the entry for this machine (" . $name . ") has not been confirmed on the hardware\n"; exit(0); }
 $opt = is_array($panel["options"] ?? null) ? $panel["options"] : [];

@@ -140,10 +140,24 @@
                 "{{ lang._('Sophos XGS front panel (the XGS 2100, 2300 and 3100: the XGS 3300\'s board, AMDA0202)') }}",
             'Proposed from the board: these models are built on the XGS 3300\'s board, AMDA0202, on which this panel was confirmed at 9600, and an XGS 3100\'s owner saw the 2400 signature - scattered x-with-a-bar characters - under the general entry. Press Test after applying: two lines of text read right on the panel confirm it.':
                 "{{ lang._('Proposed from the board: these models are built on the XGS 3300\'s board, AMDA0202, on which this panel was confirmed at 9600, and an XGS 3100\'s owner saw the 2400 signature - scattered x-with-a-bar characters - under the general entry. Press Test after applying: two lines of text read right on the panel confirm it.') }}",
+            'XGS 4300, 4380, 4500 and 4580 front panel':
+                "{{ lang._('XGS 4300, 4380, 4500 and 4580 front panel') }}",
+            'Proposed from the XGS panels read so far: 20 characters by 2 lines at 9600, on the second serial port. Press Test after applying: two lines of text read right on the panel confirm it on this model. If the text starts in the wrong place, Align the text, on the Buttons tab, moves it.':
+                "{{ lang._('Proposed from the XGS panels read so far: 20 characters by 2 lines at 9600, on the second serial port. Press Test after applying: two lines of text read right on the panel confirm it on this model. If the text starts in the wrong place, Align the text, on the Buttons tab, moves it.') }}",
+            'XGS 5500, 5510, 5580, 6500, 6510 and 6580 front panel':
+                "{{ lang._('XGS 5500, 5510, 5580, 6500, 6510 and 6580 front panel') }}",
+            'XGS 7500, 7580 and 8500 front panel':
+                "{{ lang._('XGS 7500, 7580 and 8500 front panel') }}",
+            'XGS 2180, 2380, 3180 and 3380 front panel':
+                "{{ lang._('XGS 2180, 2380, 3180 and 3380 front panel') }}",
+            'Sophos XGS desktop, no front panel':
+                "{{ lang._('Sophos XGS desktop, no front panel') }}",
+            'This model has no front panel: no display and no keys, so there is nothing for this plugin to light. If yours has one, choose a driver and a port by hand and send what worked.':
+                "{{ lang._('This model has no front panel: no display and no keys, so there is nothing for this plugin to light. If yours has one, choose a driver and a port by hand and send what worked.') }}",
             'Sophos XGS (panel not confirmed on this model)':
                 "{{ lang._('Sophos XGS (panel not confirmed on this model)') }}",
-            'Nobody has confirmed this model yet. XGS panels confirmed so far - on an XGS 3300 and an XGS 3100 - are 20 characters by 2 lines, so 20x2 is proposed here; older XG models keep 16x2. Press Test after applying: two lines of text read right on the panel confirm it. The key map is copied from XG 330 rev 2 and is a guess here: measure it with the key test before you trust which button is which.':
-                "{{ lang._('Nobody has confirmed this model yet. XGS panels confirmed so far - on an XGS 3300 and an XGS 3100 - are 20 characters by 2 lines, so 20x2 is proposed here; older XG models keep 16x2. Press Test after applying: two lines of text read right on the panel confirm it. The key map is copied from XG 330 rev 2 and is a guess here: measure it with the key test before you trust which button is which.') }}",
+            'No entry names this model. The XGS panels read so far are 20 characters by 2 lines at 9600, so that is proposed here; older XG models keep 16x2 at 2400. Press Test after applying: two lines of text read right on the panel confirm it.':
+                "{{ lang._('No entry names this model. The XGS panels read so far are 20 characters by 2 lines at 9600, so that is proposed here; older XG models keep 16x2 at 2400. Press Test after applying: two lines of text read right on the panel confirm it.') }}",
             'Sophos XG / XGS (panel not confirmed on this model)':
                 "{{ lang._('Sophos XG / XGS (panel not confirmed on this model)') }}",
             'Nobody has confirmed this model yet. Press Test after applying: if the panel stays dark, try the driver list - mtc_s16209x lights a screen of this shape and cannot read a button, which is the honest fallback. The key map is copied from the XG 330 rev 2 and is a guess here: measure it with the key test before you trust which button is which.':
@@ -851,6 +865,7 @@
                     ["{{ lang._('Driver') }}", panel.driver],
                     ["{{ lang._('Connection type') }}", options.ConnectionType],
                     ["{{ lang._('Serial port') }}", options.Device],
+                    ["{{ lang._('Line speed') }}", options.Speed],
                     ["{{ lang._('Size') }}", options.Size]
                 ].forEach(function (pair) {
                     if (pair[1] === undefined || pair[1] === null || pair[1] === '') {
