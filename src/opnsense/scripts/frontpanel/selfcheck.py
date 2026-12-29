@@ -30,7 +30,8 @@ ITS CHECKS, beside the common ones (opnsense, own-files, services, model):
                 where no socket answers with its own name, one in another form altogether fails. A firewall
                 with no monitored gateway has nothing to judge, and passes
   service       where the front panel is turned on, its screen client running and, but for a panel driven
-                directly, LCDd - the pid files the services hook reads: a warning
+                directly, LCDd - the pid files the services hook reads: a warning. Which panel that is says the
+                record a start leaves and, for a client started before there was one, the appliance table
   actions       configd finding the plugin's own actions the page and the services hook run: a warning
 
 The power entries' "system reboot" and "system halt" are in contract.json, read as every contract entry is.
@@ -94,13 +95,19 @@ def settings():
 
 @core.check('service', None)
 def service():
+    import config                                                        # noqa: E402
     import frontpanel                                                    # noqa: E402
-    if not settings().get('enabled'):
+    chosen = settings()
+    if not chosen.get('enabled'):
         return ''
     missing = []
-    if not frontpanel.running(frontpanel.CLIENT_PID):
+    client = frontpanel.running(frontpanel.CLIENT_PID)
+    if not client:
         missing.append('the screen client (%s)' % frontpanel.CLIENT_PID)
-    if not os.path.exists(frontpanel.DIRECT_MARK) and not frontpanel.running(frontpanel.LCDD_PID):
+    # as the rc script's status judges it: a client up with no LCDd and no record, on a panel the plugin draws
+    # itself, was started by a version that wrote none, and draws that panel
+    if not (os.path.exists(frontpanel.DIRECT_MARK) or frontpanel.running(frontpanel.LCDD_PID)
+            or (client and config.draws_direct(chosen, frontpanel.appliance_entry()))):
         missing.append('LCDd (%s)' % frontpanel.LCDD_PID)
     return 'the front panel is turned on and not running: %s' % ', '.join(missing) if missing else ''
 

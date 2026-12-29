@@ -49,12 +49,41 @@ if [ -e /usr/local/etc/rc.d/frontpanel ]; then
     WASHERE=yes
 fi
 
-# plugin files: src/ maps to /usr/local
-# The public keys a release must be signed with for self-update.py to install it (its
-# SIGNED RELEASES) are the set this tree holds and no other: the installed ones go first,
-# so a key the tree dropped goes with this install.
-rm -rf /usr/local/opnsense/scripts/frontpanel/release-keys
-cp -R "${HERE}/src/" /usr/local/
+# Everything that has to parse is checked first, in the tree about to be copied: a syntax error
+# must stop the install here, with what was installed before still there and running. php -l
+# writes the parse error to its own stdout, so it cannot simply be discarded - the install would
+# then stop without ever saying which file was wrong.
+for f in $(find "${HERE}/src" -name '*.php'); do
+    REPORT=$(php -l "$f" 2>&1) || { echo "${REPORT}"; exit 1; }
+done
+# the model, the form, the ACL and the menu are all XML, read by the GUI through the caches
+# dropped below; one malformed file there takes the page with it
+for f in $(find "${HERE}/src" -name '*.xml'); do
+    python3 -c 'import sys, xml.etree.ElementTree as ET; ET.parse(sys.argv[1])' "$f" ||
+        { echo "malformed XML: $f"; exit 1; }
+done
+# compiled into a directory of its own, removed after, not beside the tree's files
+PYC=$(mktemp -d "${TMPDIR:-/tmp}/os-frontpanel-check.XXXXXX")
+trap 'rm -rf "${PYC}"' EXIT
+for f in $(find "${HERE}/src" -name '*.py'); do
+    PYTHONPYCACHEPREFIX="${PYC}" python3 -m py_compile "$f"
+done
+rm -rf "${PYC}"
+trap - EXIT
+# panels.json is the appliance table: the driver and the options proposed for a machine that
+# matches. A broken one would only surface when somebody opened the page looking for help
+for f in $(find "${HERE}/src/opnsense/scripts/frontpanel" -name '*.json'); do
+    python3 -c 'import json, sys; json.load(open(sys.argv[1], encoding="utf-8"))' "$f" ||
+        { echo "malformed JSON: $f"; exit 1; }
+done
+# The rc script is checked too, and for a harder reason than the rest: it is the one file
+# that, broken, leaves a panel that cannot be started and - worse - cannot be stopped either.
+# sh -n parses it without running a line of it.
+sh -n "${HERE}/src/etc/rc.d/frontpanel" || { echo "the rc script does not parse"; exit 1; }
+
+# plugin files: src/ maps to /usr/local. copy-files.sh lays each of them down whole or not at all, and
+# leaves the release keys this tree holds and no other.
+sh "${HERE}/install/copy-files.sh" "${HERE}/src" /usr/local/ os-frontpanel
 chmod 644 /usr/local/opnsense/scripts/frontpanel/release-keys/*.pub
 
 # frontpanel.py is run by the rc script and by configd, so it needs the bit; the modules
@@ -88,33 +117,6 @@ install -d -o root -g wheel -m 0750 /var/log/frontpanel
 # second run rather than leaving whatever an earlier version chose.
 install -d -o root -g wheel -m 0750 /var/db/frontpanel
 
-# Everything that has to parse is checked while only files have been touched: a syntax error
-# must stop the install here rather than after configd has been told to reload it. php -l
-# writes the parse error to its own stdout, so it cannot simply be discarded - the install
-# would then stop without ever saying which file was wrong.
-for f in $(find "${HERE}/src" -name '*.php'); do
-    REPORT=$(php -l "$f" 2>&1) || { echo "${REPORT}"; exit 1; }
-done
-# the model, the form, the ACL and the menu are all XML, read by the GUI through the caches
-# dropped below; one malformed file there takes the page with it
-for f in $(find "${HERE}/src" -name '*.xml'); do
-    python3 -c 'import sys, xml.etree.ElementTree as ET; ET.parse(sys.argv[1])' "$f" ||
-        { echo "malformed XML: $f"; exit 1; }
-done
-for f in $(find /usr/local/opnsense/scripts/frontpanel -name '*.py'); do
-    python3 -m py_compile "$f"
-done
-# panels.json is the appliance table: the driver and the options proposed for a machine that
-# matches. A broken one would only surface when somebody opened the page looking for help
-for f in $(find /usr/local/opnsense/scripts/frontpanel -name '*.json'); do
-    python3 -c 'import json, sys; json.load(open(sys.argv[1], encoding="utf-8"))' "$f" ||
-        { echo "malformed JSON: $f"; exit 1; }
-done
-# The rc script is checked too, and for a harder reason than the rest: it is the one file
-# that, broken, leaves a panel that cannot be started and - worse - cannot be stopped either.
-# sh -n parses it without running a line of it.
-sh -n /usr/local/etc/rc.d/frontpanel || { echo "the rc script does not parse"; exit 1; }
-
 # Where the page goes in the menu: XGS when os-xgs-npu is installed, System when it is not.
 # OPNsense's menu file takes no condition, so place-menu.sh writes it from menu/ and says which.
 chmod 755 /usr/local/opnsense/scripts/frontpanel/place-menu.sh
@@ -135,7 +137,9 @@ if [ ! -f "${RCCONF}" ]; then
 fi
 
 # reload configd so it picks up the new actions
-service configd restart > /dev/null
+# configd is asked again where another plugin's install was starting it at that moment, which its rc
+# script answers with an error
+service configd restart > /dev/null || { sleep 2; service configd restart > /dev/null; }
 
 # The model's migrations, as the package's post-install runs them: until 2026-11-21 an install or an
 # update from a copy of the repository - the way XGS: Updates' Plugins tab installs a release - never
@@ -172,6 +176,11 @@ configctl webgui restart > /dev/null 2>&1 || true
 chmod 755 /usr/local/opnsense/scripts/frontpanel/selfcheck.py /usr/local/opnsense/scripts/frontpanel/selfcheck_probe.php \
     /usr/local/etc/rc.syshook.d/start/50-frontpanel-selfcheck \
     /usr/local/etc/rc.syshook.d/update/50-frontpanel-selfcheck
+# pkg keeps a file it finds in the place of one of its own as <name>.pkgsave, and cron and OPNsense's hooks run
+# whatever lies in their folders: such a copy of a file of the plugin's is taken away.
+rm -f /usr/local/etc/cron.d/frontpanel-selfcheck.pkgsave \
+    /usr/local/etc/rc.syshook.d/start/50-frontpanel-selfcheck.pkgsave \
+    /usr/local/etc/rc.syshook.d/update/50-frontpanel-selfcheck.pkgsave
 /usr/sbin/daemon -f /usr/local/opnsense/scripts/frontpanel/selfcheck.py --after install --wait > /dev/null 2>&1 || true
 # selfcheck: end
 
@@ -200,11 +209,17 @@ fi
 # An update leaves the running service running the code it started with - python has already
 # read the old files into memory - and this script will not restart it uninvited, because a
 # restart blanks the panel for a second or two and the owner may well be standing in front of
-# it. Say so and let them choose the moment.
+# it. A screen client that goes over to the new code by itself, as one of this version does,
+# says so under its pid; where another one is running, say so and let them choose the moment.
 if /usr/local/etc/rc.d/frontpanel status > /dev/null 2>&1; then
-    echo "the panel is still running the code that was installed before this one: until it is restarted it"
-    echo "may go on showing a status the self-check has switched off. Restart it from the page, or with:"
-    echo "  configctl frontpanel restart"
+    RENEWS=$(cat /var/run/frontpanel/client.renews 2> /dev/null) || RENEWS=
+    if [ -n "${RENEWS}" ] && [ "${RENEWS}" = "$(cat /var/run/frontpanel/client.pid 2> /dev/null)" ]; then
+        echo "the panel goes over to this version by itself within a few minutes, without a restart"
+    else
+        echo "the panel is still running the code that was installed before this one: until it is restarted it"
+        echo "may go on showing a status the self-check has switched off. Restart it from the page, or with:"
+        echo "  configctl frontpanel restart"
+    fi
 elif /usr/local/opnsense/scripts/frontpanel/frontpanel.py enabled 2> /dev/null | grep -q '"enabled": true'; then
     # Switched on in this machine's settings. Started through configd and not from here, so that
     # the daemons hold nothing of the install that asked for them.

@@ -96,6 +96,9 @@
     "saveFormToEndpoint",
     "updateServiceControlUI"
   ],
+  "config": [
+    "OPNsense/Gateways/gateway_item"
+  ],
   "texts": {
     "/usr/local/etc/inc/plugins.inc.d/dpinger.inc": [
       "$frmt[] = '-i %s';",
@@ -107,7 +110,7 @@
     "/usr/local/opnsense/mvc/app/models/OPNsense/XGS/Menu/Menu.xml": "os-xgs-npu's",
     "/var/db/linkhealth/status.json": "os-linkhealth's",
     "/var/lib/php/tmp/opnsense_menu_cache.xml": "OPNsense's menu cache: core's MenuSystem.php names it in PHP's tempDir at run time. Removed so that the menu is read again with this plugin's entries",
-    "config.xml gateways": "a section of config.xml that no model of OPNsense's declares at this release: read by its name",
+    "config.xml gateways/gateway_item": "a section of config.xml that no model of OPNsense's declares at this release: read by its name",
     "config.xml interfaces": "a section of config.xml that no model of OPNsense's declares at this release: read by its name"
   }
 }

@@ -54,6 +54,7 @@
 
         let preview_doc = null;         /* the last preview, kept so the settings tab can read it */
         let diagnostics_doc = null;     /* the last diagnostics answer, for the same reason */
+        let diagnostics_failed = '';    /* why the last look got none, where it got none */
         let devices_drawn = '';         /* what the port list under the device box currently shows */
 
         /* The names of the shipped screens, translated here rather than in the script that
@@ -185,6 +186,13 @@
 
         function is_object(value) {
             return value !== null && typeof value === 'object' && !$.isArray(value);
+        }
+
+        /* An answer, or null where none came. A call that failed hands this page an empty object,
+           and a script that did not run a status that is not "ok": neither says anything of the
+           ports, the keys or the screens, and read as an answer it would say there are none. */
+        function answered(data) {
+            return is_object(data) && data.status === 'ok' ? data : null;
         }
 
         function close_button() {
@@ -514,7 +522,8 @@
 
         function reload_preview(done) {
             ajaxGet('/api/frontpanel/service/preview', {}, function (data) {
-                preview_doc = is_object(data) ? data : null;
+                /* one with a status of its own to show is drawn as such; an empty one is none */
+                preview_doc = is_object(data) && data.status ? data : null;
                 draw_cards();
                 draw_preview();
                 update_rotation_note();
@@ -633,6 +642,10 @@
             /* Called from two places - the diagnostics answer and the driver box - and the second
                of them can easily arrive first. Saying "no key has been reported" before anybody
                has been asked would be a lie with a short shelf life, but a lie. */
+            if (diagnostics_failed) {
+                $body.append(note(diagnostics_failed, 'text-warning'));
+                return;
+            }
             if (report === null) {
                 $body.append(note("{{ lang._('Asking the firewall...') }}"));
                 return;
@@ -725,6 +738,10 @@
                changes, and that can happen before the firewall has been asked anything. "No
                serial port" is a serious thing to tell somebody, and it must not be said on the
                strength of not having looked. */
+            if (diagnostics_failed) {
+                $body.append(wide_row(note(diagnostics_failed, 'text-warning')));
+                return;
+            }
             if (report === null) {
                 $body.append(wide_row(note("{{ lang._('Asking the firewall...') }}")));
                 return;
@@ -889,7 +906,16 @@
 
         function reload_diagnostics(done) {
             ajaxGet('/api/frontpanel/service/diagnostics', {}, function (data) {
-                diagnostics_doc = is_object(data) ? data : null;
+                /* A look that got no answer says so where the keys and the ports are shown. The rest -
+                   the entry, the ports offered beside the box, whether the text can be lined up - stays
+                   as the last answer had it. */
+                diagnostics_failed = '';
+                if (answered(data) !== null) {
+                    diagnostics_doc = data;
+                } else {
+                    diagnostics_failed = String((data && (data.detail || data.message)) ||
+                        "{{ lang._('No response from the front panel script.') }}");
+                }
                 draw_keys();
                 draw_devices();
                 draw_suggestion();
@@ -943,7 +969,9 @@
         function draw_settings_hint() {
             const report = panel_report();
             const $note = $('#settings-panel-note').empty();
-            set_ring(report !== null && report.ring === true);
+            if (report !== null) {
+                set_ring(report.ring === true);
+            }
             const differs = (report !== null && $.isArray(report.differs)) ? report.differs : [];
             if (differs.length === 0) {
                 return;
@@ -1302,12 +1330,33 @@
         }
 
         function bt_load(done) {
+            /* What is drawn stays when an answer does not come: it is not a panel with no keys, nor a
+               grid with no rows - the next click would save a second row for a key that has one. */
+            const unread = function () {
+                if (!bt_busy) {
+                    $('#buttons-note').text(plain("{{ lang._('No response from the front panel script.') }}"));
+                }
+                if (typeof done === 'function') {
+                    done();
+                }
+            };
             ajaxGet('/api/frontpanel/service/buttons', {}, function (defaults) {
-                bt_defaults = (defaults && $.isArray(defaults.buttons)) ? defaults.buttons : [];
-                bt_direct = !!(defaults && defaults.direct);
-                set_ring(!!(defaults && defaults.ring));
+                if (answered(defaults) === null) {
+                    unread();
+                    return;
+                }
                 ajaxGet('/api/frontpanel/settings/get', {}, function (data) {
-                    const grid = (((data || {}).frontpanel || {}).buttons || {}).button || {};
+                    if (!is_object(data) || !is_object(data.frontpanel)) {
+                        unread();
+                        return;
+                    }
+                    if (!bt_busy) {
+                        $('#buttons-note').text('');
+                    }
+                    bt_defaults = $.isArray(defaults.buttons) ? defaults.buttons : [];
+                    bt_direct = !!defaults.direct;
+                    set_ring(!!defaults.ring);
+                    const grid = (data.frontpanel.buttons || {}).button || {};
                     bt_rows = {};
                     Object.keys(is_object(grid) ? grid : {}).forEach(function (uuid) {
                         const row = grid[uuid];
@@ -1403,11 +1452,17 @@
                 return;
             }
             bt_busy = true;
-            ajaxCall('/api/frontpanel/settings/del_button/' + row.uuid, {}, function () {
+            ajaxCall('/api/frontpanel/settings/del_button/' + row.uuid, {}, function (data) {
                 bt_busy = false;
-                bt_load(function () {
-                    bt_saved("{{ lang._('Saved. The panel follows within a few seconds.') }}");
-                });
+                /* a row that is not there any more is as gone as one deleted now */
+                if (data && (data.result === 'deleted' || data.result === 'not found')) {
+                    bt_load(function () {
+                        bt_saved("{{ lang._('Saved. The panel follows within a few seconds.') }}");
+                    });
+                } else {
+                    show_message(BootstrapDialog.TYPE_WARNING, "{{ lang._('Buttons') }}",
+                        "{{ lang._('The key could not be saved.') }}");
+                }
             });
         });
 

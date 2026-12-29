@@ -1,11 +1,10 @@
 # Adding your appliance to `panels.json`
 
-The table this plugin ships has ~~**one confirmed entry**~~ ~~**two confirmed entries**~~ **three confirmed
-entries**: an ex-Sophos XG 330
+The table this plugin ships has **three confirmed entries**: an ex-Sophos XG 330
 rev 2, whose display has been watched working and photographed, and whose four keys were then measured
 one button at a time; an XGS 3300, its display read on 2026-10-02 and its keys measured on
 2026-10-17; and an XGS 3100, its display read right at 9600 and 20x2 by its owner on 2026-10-30
-(os-xgs-npu issue 901). That is the honest state of the hardware support, and this page is how ~~a second~~ another
+(os-xgs-npu issue 901). That is the honest state of the hardware support, and this page is how another
 entry gets added to it.
 
 There is no code to write. An appliance entry is one block of JSON that says: this is how to
@@ -173,16 +172,13 @@ This is the single most valuable piece of evidence, and it is worth an hour of l
 turns the question from "which of 36 drivers?" into "which settings?".
 
 Appliance vendors overwhelmingly did not write panel code either. On the reference machine, Sophos's
-own firmware drove this panel ~~with **LCDproc's own daemon on `/dev/ttyS1`** (reported — read from
-descriptions of the original firmware, not verified here)~~ from **`/dev/ttyS1`**, with **a daemon of
+own firmware drove this panel from **`/dev/ttyS1`**, with **a daemon of
 its own that is not LCDproc** - verified on an XGS 3300 under vendor build 22.0.2 on 2026-09-28
 ([#4](https://github.com/AbdelmonemAwad/os-frontpanel/issues/4)). The port was right: the serial
 driver's table showed transmit climbing on port 1 and receive at zero while the daemon painted the
 display. The daemon was not LCDproc. It is named `lcdd`, but its package is the vendor firmware's own,
 under a proprietary licence, with six back ends compiled in and chosen by `LCD_DRIVER`; this model runs
-`GIFAR`. ~~The moment that was known, the shape of the answer was known: the panel speaks something
-LCDproc already supports, on the second serial port, and everything left is which connection type
-and what speed.~~ The port was the useful part. The protocol had to be measured on the glass: the
+`GIFAR`. The port was the useful part. The protocol had to be measured on the glass: the
 XGS 3300's panel takes printable bytes into a ring of 40 cells and carries out no command, so the
 plugin drives it itself (`"direct": true`, `src/opnsense/scripts/frontpanel/bridge.py`), as section 5
 describes.
@@ -379,7 +375,7 @@ display and a walk to the rack.
 **About the keys.** On the XG 330's panel the keys are *polled*: the host sends a poll byte and
 the panel answers (documented in LCDproc's `hd44780-serial.c`). Listening to the port passively shows
 nothing whether the keys work or not, so "I saw no key events" is not evidence that a panel has no
-working keypad. ~~On this family of panels the keys are polled~~ - not all of them: the XGS 3300's
+working keypad. Not every panel of this family is polled: the XGS 3300's
 bridge answers no poll and sends one letter per press by itself (measured 2026-10-17; the README's
 [The buttons and the menu](../README.md#the-buttons-and-the-menu)). For a panel like that, give its
 entry a `keybytes` map - the letter each key sends, and the key's name - and a `keylabels` map with

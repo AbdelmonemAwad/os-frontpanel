@@ -13,9 +13,8 @@
 The scripts are run with sh from a copy of the repository in which their absolute paths are moved into the
 temporary root, and stand-ins answer for what only a firewall has: configctl, service, OPNsense's
 rc.configure_plugins and run_migrations.php, LCDd. The rc script is a stand-in too, of three commands: status
-says whether the file "up" is there, onestart makes it, onestop takes it away. Two things FreeBSD does
-otherwise are bridged in the copy: BSD's `cp -R dir/` copies what dir holds, written `dir/.` for GNU's cp; and
-install's -o root -g wheel, which a test run by anyone cannot take, is left out by a stand-in.
+says whether the file "up" is there, onestart makes it, onestop takes it away. A stand-in for install leaves
+out -o root -g wheel, which a test run by anyone cannot take.
 
 What is checked: a new install with nothing in the settings, or with the panel off in them, starts nothing and
 says that the panel stays dark; one with the panel on in them starts it, through configd, and says so, or says
@@ -44,6 +43,7 @@ STARTED = 'the panel was switched on in the settings kept from before, so it was
 NOT_STARTED = 'the panel was switched on in the settings kept from before, and did not start:'
 STANDS = 'the panel is switched on and is not running: start it from the page, or with:'
 OLD_CODE = 'the panel is still running the code that was installed before this one: until it is restarted it'
+RENEWS = 'the panel goes over to this version by itself within a few minutes, without a restart'
 
 failures = 0
 checks = 0
@@ -77,7 +77,6 @@ class Box:
             text = re.sub(r'(?<![\w/.-])(/usr/local/|/var/lib/php/tmp|/var/log/frontpanel|/var/db/|/var/run/|/conf/config\.xml)',
                           lambda m: self.fake + m.group(1), text)
             text = text.replace('/usr/sbin/daemon -f ', 'echo daemon ').replace('/bin/pkill ', 'echo pkill ')
-            text = text.replace('cp -R "${HERE}/src/" ', 'cp -R "${HERE}/src/." ')
             self.write(path, text)
         # frontpanel.py is run by its first line, which names the firewall's python3: the test's own here
         path = os.path.join(self.repo, 'src/opnsense/scripts/frontpanel/frontpanel.py')
@@ -185,6 +184,14 @@ with tempfile.TemporaryDirectory() as tmp:
     rc, asked = box.run('install/install.sh')
     check('install.sh over a running panel: left running, the old code said',
           (rc, asked, box.running(), said(box, OLD_CODE, STARTED, DARK)), (0, [], True, [True, False, False]))
+    # what daemon(8) writes, and what a screen client that goes over to new code by itself writes
+    for name, client, renews, wanted in (('goes over to new code by itself', '4711', '4711\n', [False, True]),
+                                         ('does not, after one that did', '4712', '4711\n', [True, False])):
+        box.write(box.fake + '/var/run/frontpanel/client.pid', client)
+        box.write(box.fake + '/var/run/frontpanel/client.renews', renews)
+        rc, asked = box.run('install/install.sh')
+        check('install.sh over a panel whose client %s' % name,
+              (rc, asked, box.running(), said(box, OLD_CODE, RENEWS)), (0, [], True, wanted))
     box.running(False)
     rc, asked = box.run('install/install.sh')
     check('install.sh over one that stands stopped: not started, how to said',

@@ -75,11 +75,11 @@ import subprocess
 import sys
 import time
 import unicodedata
-import xml.etree.ElementTree as ET
 
 # The self-check's safe mode (selfcheck.py), beside this file however this file is loaded.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import safemode  # noqa: E402
+from config import config_root  # noqa: E402
 
 CONFIG_XML = '/conf/config.xml'
 
@@ -88,11 +88,21 @@ CONFIG_XML = '/conf/config.xml'
 # screen does not exist and nothing else changes.
 LINKHEALTH_STATUS = '/var/db/linkhealth/status.json'
 
+# os-linkhealth writes it once a minute while it is switched on. One older than
+# this was left by a plugin since switched off or removed, or by one that no
+# longer gets to its work, and says nothing of the ports as they are.
+LINKHEALTH_MAX_AGE = 600
+
 # dpinger is what OPNsense uses to decide whether a gateway answers. Its socket
 # is the live answer; /tmp/gateways.status is the cache the GUI reads and is
 # used only when no socket is there to ask.
 DPINGER_SOCKETS = '/var/run/dpinger_*.sock'
 GATEWAY_STATUS = '/tmp/gateways.status'
+
+# The gateway a lease or a PPP session gave an interface, for IPv4 and for IPv6, and the devices whose own
+# gateway OPNsense ranks below the others' (Interface/Autoconf.php, Routing/Gateways.php).
+ROUTER_FILES = ('/tmp/%s_router', '/tmp/%s_routerv6')
+TUNNELS = ('gre', 'gif', 'ovpn', 'wg', 'ipsec')
 
 # How stale a kept sample may be before a rate computed from it stops meaning
 # anything. The screen client refreshes every couple of seconds, so it never
@@ -202,7 +212,7 @@ def interfaces():
     """
     found = {}
     try:
-        root = ET.parse(CONFIG_XML).getroot()
+        root = config_root(CONFIG_XML)
     except Exception:
         return found
 
@@ -237,26 +247,98 @@ def address(device):
     return ''
 
 
-def default_gateway_name():
-    """The name of the default gateway in the configuration, or ''."""
+def default_gateway():
+    """{'name', 'watched', 'there'} of the default gateway, or None where there is none.
+
+    watched: whether OPNsense's monitoring asks it. there: False for one whose
+    address comes with a lease or a PPP session that gave none now.
+    """
     try:
-        root = ET.parse(CONFIG_XML).getroot()
+        root = config_root(CONFIG_XML)
     except Exception:
-        return ''
+        return None
 
-    section = root.find('gateways')
-    if section is None:
-        return ''
+    # The one OPNsense would take for its default route (Routing/Gateways.php,
+    # getGateways() and getDefaultGW()): of those neither switched off nor marked
+    # down by hand, an upstream gateway before the others, then the smaller
+    # priority number, and of two alike the later - one whose address comes with
+    # a lease counts after those with an address of their own, by its interface's
+    # place. IPv4 first, as the address this screen shows is. They are in the
+    # model OPNsense keeps them in; the section they were in before that one is
+    # read only where the model holds none, as OPNsense reads it.
+    section = root.find('interfaces')
+    nodes = list(section) if section is not None else []
+    places = [node.tag for node in nodes]
 
-    first = ''
-    for node in section.findall('gateway_item'):
-        name = (node.findtext('name') or '').strip()
-        if not name:
+    def text(node, name):
+        return (node.findtext(name) or '').strip()
+
+    def on(node, name):
+        return text(node, name) not in ('', '0')
+
+    def given(node, v6):
+        """Whether the interface has a gateway from its lease or its session, or stands for one itself."""
+        device = text(node, 'if')
+        return (any(os.path.exists(ROUTER_FILES[v6] % name) for name in (device, device + ':slaac'))
+                or on(node, 'gateway_interface') or device.startswith('ovpnc'))
+
+    def kind_of(node, v6):
+        """How the interface gets its address ('dhcp', 'pppoe'), '' for one of its own or none."""
+        kind = text(node, 'ipaddrv6' if v6 else 'ipaddr')
+        return '' if '.' in kind or ':' in kind else kind
+
+    ranked = []
+    names = set()
+    own = set()
+    for index, node in enumerate(root.findall('OPNsense/Gateways/gateway_item')
+                                 or root.findall('gateways/gateway_item')):
+        v6 = text(node, 'ipprotocol') == 'inet6'
+        leased = text(node, 'gateway') in ('', 'dynamic', 'dynamic6')
+        names.add(text(node, 'name'))
+        if leased:
+            own.add((text(node, 'interface'), v6))
+        if not text(node, 'name') or on(node, 'disabled') or on(node, 'force_down'):
             continue
-        first = first or name
-        if (node.findtext('defaultgw') or '') == '1':
-            return name
-    return first
+        priority = text(node, 'priority')
+        there = True
+        if leased:
+            # defunct where its interface is gone, is off or has an address of its own now; but one that waits for
+            # its lease or its session is still the owner's choice
+            if text(node, 'interface') not in places:
+                continue
+            index = places.index(text(node, 'interface'))
+            there = given(nodes[index], v6)
+            if not on(nodes[index], 'enable') or not (there or kind_of(nodes[index], v6)):
+                continue
+        ranked.append((not v6, on(node, 'defaultgw'), -min(int(priority) if priority.isdigit() else 255, 255),
+                       leased, index, text(node, 'name'), not on(node, 'monitor_disable'), there))
+
+    # And the ones OPNsense makes itself, which no page has saved: for an interface
+    # with a gateway from its lease or its session, or one that stands for a gateway.
+    # Its monitoring leaves them alone until they are saved in System: Gateways.
+    for index, node in enumerate(nodes):
+        device = text(node, 'if')
+        if text(node, 'virtual') == '1' or not on(node, 'enable'):
+            continue
+        for v6 in (False, True):
+            if device.startswith('ovpnc'):
+                kind = 'VPNv6' if v6 else 'VPNv4'
+            elif device.startswith(('gif', 'gre')):
+                kind = 'TUNNELv6' if v6 else 'TUNNELv4'
+            else:
+                kind = kind_of(node, v6) or 'GW'
+            name = ('%s_%s' % (text(node, 'descr') or node.tag, kind)).upper()
+            if (node.tag, v6) not in own and name not in names and given(node, v6):
+                ranked.append((not v6, False, -255 if device.startswith(TUNNELS) else -254, True, index, name,
+                               False, True))
+    if not ranked:
+        return None
+    return dict(zip(('name', 'watched', 'there'), max(ranked)[-3:]))
+
+
+def default_gateway_name():
+    """The name of the default gateway, or ''."""
+    return (default_gateway() or {}).get('name') or ''
 
 
 def dpinger_answers():
@@ -283,16 +365,18 @@ def gateway():
     """What the default gateway is doing, as far as dpinger will say.
 
     Returns {'name', 'rtt_ms', 'loss', 'state'} or None when this firewall has
-    no monitored gateway at all. state is 'up', 'loss', 'down', or 'unknown' -
-    the last meaning dpinger is watching the gateway but has nothing to report
-    yet, which is not the same thing as a gateway that does not answer - or
-    'unread', while the self-check has the gateway's status switched off: what
-    dpinger answers was not what is read here when it last looked, and no
-    verdict is better than a wrong one. rtt_ms is None then.
+    no gateway now. state is 'up', 'loss', 'down', or 'unknown' - the last
+    meaning dpinger is watching the gateway but has nothing to report yet,
+    which is not the same thing as a gateway that does not answer - or
+    'unmonitored', where OPNsense does not ask it, or 'unread', while the
+    self-check has the gateway's status switched off: what dpinger answers was
+    not what is read here when it last looked. No verdict is better than a
+    wrong one, or than another gateway's. rtt_ms is None then.
     """
-    wanted = default_gateway_name()
+    default = default_gateway()
+    wanted = default['name'] if default else ''
     if safemode.off('gateway'):
-        return {'name': wanted or '', 'rtt_ms': None, 'loss': 0, 'state': 'unread'}
+        return {'name': wanted, 'rtt_ms': None, 'loss': 0, 'state': 'unread'}
     answers = {}
 
     for _path, raw in dpinger_answers():
@@ -310,7 +394,7 @@ def gateway():
         except ValueError:
             continue
 
-    chosen = answers.get(wanted) or (answers[sorted(answers)[0]] if answers else None)
+    chosen = answers.get(wanted) or (answers[sorted(answers)[0]] if answers and not default else None)
 
     if chosen is not None:
         if chosen['loss'] >= 100:
@@ -330,19 +414,26 @@ def gateway():
             chosen['state'] = 'up'
         return chosen
 
+    if default and not default['there']:
+        return None
+    if default and not default['watched']:
+        return {'name': wanted, 'rtt_ms': None, 'loss': 0, 'state': 'unmonitored'}
+
     # No socket to ask. OPNsense keeps the last verdict in a small serialised
     # PHP array; "none" there means no fault was found.
     try:
         with open(GATEWAY_STATUS, 'r', errors='replace') as handle:
             blob = handle.read()
     except OSError:
-        return None
+        blob = ''
 
     pairs = re.findall(r's:\d+:"([^"]*)";s:\d+:"([^"]*)";', blob)
+    table = dict(pairs)
+    if default and wanted not in table:
+        return {'name': wanted, 'rtt_ms': None, 'loss': 0, 'state': 'unknown'}
     if not pairs:
         return None
-    table = dict(pairs)
-    name = wanted if wanted in table else pairs[0][0]
+    name = wanted or pairs[0][0]
     verdict = (table.get(name) or '').lower()
     return {
         'name': name,
@@ -522,6 +613,22 @@ def temperatures():
     return readings
 
 
+def processor(width):
+    """The processor's cores and threads, in the kernel's own count: "4 cores 8 threads".
+
+    Not the number of temperatures. coretemp(4) and amdtemp(4) hang one under every CPU FreeBSD
+    runs, and that is a thread: an XGS 3300's four cores gave eight, and were called eight cores.
+    """
+    counts = _sysctl('kern.smp.cores', 'hw.ncpu')
+    cores, threads = (int(counts[name]) if counts.get(name, '').isdigit() else 0
+                      for name in ('kern.smp.cores', 'hw.ncpu'))
+    if not cores:
+        return ''
+    said = '%d core%s' % (cores, '' if cores == 1 else 's')
+    both = '%s %d threads' % (said, threads)
+    return both if threads > cores and len(both) <= width else said
+
+
 def _celsius(raw):
     """A temperature sysctl as a number. `sysctl -e` prints them as "61.0C"."""
     match = _TEMPERATURE.match((raw or '').strip())
@@ -533,12 +640,27 @@ def _celsius(raw):
         return None
 
 
+def linkhealth_age():
+    """Seconds since os-linkhealth last wrote its status document, or None.
+
+    One from a time to come was written before the clock was put right, and
+    counts as written just now.
+    """
+    try:
+        return max(0.0, time.time() - os.stat(LINKHEALTH_STATUS).st_mtime)
+    except OSError:
+        return None
+
+
 def linkhealth_status():
-    """os-linkhealth's status document, or None.
+    """os-linkhealth's status document, or None - as for one it no longer writes.
 
     Read-only, and its absence is not a failure of any kind: this is the whole
     of the relationship between the two plugins.
     """
+    age = linkhealth_age()
+    if age is None or age > LINKHEALTH_MAX_AGE:
+        return None
     try:
         with open(LINKHEALTH_STATUS, 'r') as handle:
             return json.load(handle)
@@ -579,6 +701,9 @@ def wan(width, height, options):
     elif state['state'] == 'unread':
         # The self-check has the gateway's status switched off. Sixteen columns.
         verdict = 'not read now'
+    elif state['state'] == 'unmonitored':
+        # OPNsense does not ask it, as for any lease's gateway nobody has saved.
+        verdict = 'unmonitored'
     elif state['state'] == 'down':
         verdict = 'DOWN'
     elif state['state'] == 'unknown':
@@ -713,8 +838,22 @@ def temperature(width, height, options):
     if readings['zone']:
         others.append('sys %dC' % round(max(readings['zone'])))
 
-    second = '  '.join(others) if others else '%d cores' % len(cores)
+    second = '  '.join(others) if others else processor(width)
     return [cut(first, width), cut(second, width)]
+
+
+def _bad_frames(ppm, width):
+    """A port's rate of broken frames, with as many decimals as it needs.
+
+    Parts per million is the right unit for the counter and the wrong one for a
+    rack. 38000 ppm is 3.8 frames in a hundred, which is a number a person can
+    act on. os-linkhealth warns from 100 of them and watches from 10, and with
+    one decimal both would read as none at all.
+    """
+    decimals = 1 if ppm >= 1000 else 2 if ppm >= 100 else 3 if ppm >= 10 else 4
+    share = '%.*f%%' % (decimals, ppm / 10000.0)
+    line = share + ' bad frames'
+    return line if len(line) <= width else share + ' bad'
 
 
 def ports(width, height, options):
@@ -753,15 +892,17 @@ def ports(width, height, options):
     shown = state.upper()
     first = '%s %s' % (cut(label, max(1, width - len(shown) - 1)), shown)
 
+    # What the verdict was given for: the first reason as severe as it is. A
+    # lesser one may stand before it, and a transceiver's reading never decides.
+    reasons = verdict.get('reasons') or []
+    reason = next((reason for reason in reasons
+                   if reason.get('severity') == state and not reason.get('advisory')),
+                  reasons[0] if reasons else {})
     ppm = (worst.get('window') or {}).get('error_ppm', 0)
-    if ppm:
-        # Parts per million is the right unit for the counter and the wrong one
-        # for a rack. 38000 ppm is 3.8 frames in a hundred, which is a number a
-        # person can act on.
-        second = '%.1f%% bad frames' % (ppm / 10000.0)
+    if ppm and str(reason.get('code', 'errors')).startswith('errors'):
+        second = _bad_frames(ppm, width)
     else:
-        reasons = verdict.get('reasons') or []
-        second = reasons[0].get('text', state) if reasons else state
+        second = reason.get('text', state)
 
     return [cut(first, width), cut(second, width)]
 
@@ -922,6 +1063,10 @@ def catalogue(width, height, options, only=None):
 def _absence(key):
     """Why a screen has nothing to say, in words worth showing a person."""
     if key == 'ports':
+        age = linkhealth_age()
+        if age is not None and age > LINKHEALTH_MAX_AGE:
+            return ('os-linkhealth is switched off or no longer runs: it last wrote %s on %s'
+                    % (LINKHEALTH_STATUS, time.strftime('%Y-%m-%d %H:%M', time.localtime(time.time() - age))))
         return ('os-linkhealth is not installed, or has not written %s yet'
                 % LINKHEALTH_STATUS)
     if key == 'temperature':
