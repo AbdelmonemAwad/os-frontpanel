@@ -16,7 +16,8 @@ switches off, with stand-ins and no OPNsense; the common part is tools/test-self
     fails, naming the socket; an owner's own dpinger beside OPNsense's, answering with another name, with none
     or in a form of its own, fails nothing;
   - service: turned on with the screen client or LCDd not running is a warning, a panel driven directly
-    needs no LCDd, turned off is not looked at;
+    needs no LCDd - by the record a start leaves, or, with a client up that was started before there was
+    one, by the appliance table, as the rc script's status judges it - and turned off is not looked at;
   - actions: configd finds every action the page and the services hook run in the plugin's own
     actions_frontpanel.conf, and one taken out is named;
   - in use exactly while the front panel is turned on;
@@ -35,6 +36,7 @@ import types
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPTS = os.path.join(ROOT, 'src', 'opnsense', 'scripts', 'frontpanel')
+os.environ['SELFCHECK_RECORD'] = ''     # nothing switched off by the self-check, wherever this runs
 
 # syslog, fcntl and termios are FreeBSD's and Linux's, not every Python's: stand-ins where they are missing
 for missing in ('fcntl', 'syslog', 'termios'):
@@ -68,8 +70,8 @@ SOCK = '/var/run/dpinger_WAN_DHCP.sock'
 answers = []
 real_answers = screens.dpinger_answers
 screens.dpinger_answers = lambda: list(answers)
-real_default = screens.default_gateway_name
-screens.default_gateway_name = lambda: 'WAN_DHCP'
+real_default = screens.default_gateway
+screens.default_gateway = lambda: {'name': 'WAN_DHCP', 'watched': True, 'there': True}
 
 # ---------------------------------------------------------------------------------------- gateway-read
 answers[:] = [(SOCK, 'WAN_DHCP 14077 2137 0')]
@@ -102,16 +104,18 @@ for raw in ('9120 300 0', 'LINK2 9120 300 0'):
     ok(selfcheck.gateway_read() == '', 'that one alone, no gateway monitored by OPNsense: nothing to judge (%s)' % raw)
 
 # ---------------------------------------------------------------------------------------- service
-real = (config.CONFIG_XML, frontpanel.running, frontpanel.DIRECT_MARK)
+real = (config.CONFIG_XML, frontpanel.running, frontpanel.DIRECT_MARK, frontpanel.appliance_entry)
 running = {}
 frontpanel.running = lambda path: running.get(path)
 frontpanel.DIRECT_MARK = os.path.join(WORK, 'direct')
+frontpanel.appliance_entry = lambda: {'direct': True}
 config.CONFIG_XML = os.path.join(WORK, 'config.xml')
 
 
-def configured(on):
+def configured(on, connection=''):
     with open(config.CONFIG_XML, 'w', encoding='utf-8') as handle:
-        handle.write('<opnsense><OPNsense><FrontPanel><general><enabled>%d</enabled></general></FrontPanel></OPNsense></opnsense>' % on)
+        handle.write('<opnsense><OPNsense><FrontPanel><general><enabled>%d</enabled><device>/dev/cuau1</device>'
+                     '<connection>%s</connection></general></FrontPanel></OPNsense></opnsense>' % (on, connection))
 
 
 configured(0)
@@ -123,6 +127,17 @@ reason = selfcheck.service()
 ok('the screen client' in reason and 'LCDd' in reason, 'turned on and nothing running: a warning: %s' % reason)
 running[frontpanel.CLIENT_PID] = 4242
 ok('LCDd' in selfcheck.service() and 'client' not in selfcheck.service(), 'the client running, LCDd not: LCDd named')
+configured(1, 'ezio')
+ok(selfcheck.service() == '', 'a panel the plugin draws itself, its client started before there was a record: nothing is missing')
+frontpanel.appliance_entry = lambda: {}
+ok('LCDd' in selfcheck.service() and 'client' not in selfcheck.service(),
+   'the same settings on a panel LCDd draws, its client left retrying: LCDd named')
+frontpanel.appliance_entry = lambda: {'direct': True}
+del running[frontpanel.CLIENT_PID]
+reason = selfcheck.service()
+ok('the screen client' in reason and 'LCDd' in reason, 'such a panel with no client and no record: a warning still: %s' % reason)
+running[frontpanel.CLIENT_PID] = 4242
+configured(1)
 running[frontpanel.LCDD_PID] = 4243
 ok(selfcheck.service() == '', 'both running passes')
 del running[frontpanel.LCDD_PID]
@@ -132,7 +147,7 @@ ok(selfcheck.service() == '', 'a panel driven directly needs no LCDd')
 os.unlink(config.CONFIG_XML)
 result = core.results_of('service', None, selfcheck.service)
 ok(result['ok'] is None, 'a configuration that cannot be read: no answer, not "turned off" (%s)' % result['reason'])
-config.CONFIG_XML, frontpanel.running, frontpanel.DIRECT_MARK = real
+config.CONFIG_XML, frontpanel.running, frontpanel.DIRECT_MARK, frontpanel.appliance_entry = real
 
 # ---------------------------------------------------------------------------------------- actions
 actions_dir = os.path.join(WORK, 'actions.d')
@@ -188,7 +203,7 @@ try:
     ok(screens.gateway()['state'] == 'down', 'a loss of 100 is still DOWN')
 finally:
     os.environ.pop('SELFCHECK_RECORD', None)
-    screens.dpinger_answers, screens.default_gateway_name = real_answers, real_default
+    screens.dpinger_answers, screens.default_gateway = real_answers, real_default
     screens.address, screens.interfaces = real_address, real_interfaces
 
 shutil.rmtree(WORK, ignore_errors=True)

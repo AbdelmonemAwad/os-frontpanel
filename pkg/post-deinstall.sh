@@ -22,6 +22,14 @@
 # record that says so. The bracket keeps the pattern from matching a shell that carries this text.
 /bin/pkill -f '/usr/local/opnsense/scripts/[f]rontpanel/selfcheck' 2> /dev/null || true
 
+# A release installed over this package brought files pkg does not know of, a hook or a line in cron among
+# them. install/copy-files.sh keeps the list of what it laid down: what pkg left of it goes too.
+if [ -f /usr/local/share/os-frontpanel/files ]; then
+	while IFS= read -r FILE; do
+		rm -f "/usr/local/${FILE}" "/usr/local/${FILE}.pkgsave"
+	done < /usr/local/share/os-frontpanel/files
+fi
+
 # The generated LCDd configuration is not a setting: it is written from config.xml every
 # time the service starts, so nothing is lost by removing it - and left behind it would be
 # a file naming a serial port that nothing on this machine opens any more.
@@ -33,6 +41,14 @@ rm -rf /var/run/frontpanel
 
 # The self-check's record, so that a later install looks for itself and holds nothing off from before.
 rm -rf /var/db/os-frontpanel
+
+# And what the self-update keeps, which it writes outside pkg: its lock from the first check on, and what it
+# installed where it took a release over this package. Left there, os-xgs-npu takes the plugin for one whose
+# install failed, and installs it again with its next update.
+rm -rf /usr/local/share/os-frontpanel
+
+# What Python compiled beside the scripts is not the package's either, and would keep their directory there.
+rm -rf /usr/local/opnsense/scripts/frontpanel/__pycache__
 
 # Take the plugin back out of config.xml's system/firmware/plugins. Left in, it would be a
 # plugin OPNsense believes it is managing and cannot find, and the next plugin sync would

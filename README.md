@@ -125,7 +125,8 @@ ls /usr/local/lib/lcdproc/*.so | wc -l          # 36 here
 ```
 
 Nothing in this plugin works without it, and there is no fallback: the plugin configures LCDd, and
-LCDd drives the panel. There is no compiler, no ports tree and no out-of-tree driver anywhere in the
+LCDd drives the panel. The service does not start without LCDd installed even where the plugin draws
+the panel itself. There is no compiler, no ports tree and no out-of-tree driver anywhere in the
 story.
 
 You also need a panel LCDproc can actually drive, on a serial port that is **not** carrying a console
@@ -244,10 +245,10 @@ order:
 | Screen | What it shows |
 | --- | --- |
 | identity | hostname and the LAN address |
-| wan | the WAN address, and whether the gateway answers |
+| wan | the WAN address, and whether the default gateway answers, where OPNsense monitors it |
 | throughput | in and out on each interface you pick, one screen each, in the order picked |
 | system | CPU, memory, uptime |
-| temperature | the CPU sensor, on machines that have one |
+| temperature | the CPU sensor, on machines that have one, and under it the board's, or the processor's cores and threads |
 | ports | the worst port and its verdict — `PortA3 FAIL`, `3.8% bad frames` — **only when os-linkhealth is installed** |
 | message | two fixed lines you write yourself, one to a row |
 
@@ -267,10 +268,18 @@ Before 1.3.0 of the settings it was one port's kernel name typed into a box: tha
 interface it belongs to, and a port no interface owns goes on being measured until an interface is
 chosen in the list.
 
+The **wan** screen's gateway is the one OPNsense's default route takes, from **System: Gateways:
+Configuration**: the IPv4 gateway with **Upstream Gateway** ticked and the lowest **Priority**, of those
+neither disabled nor marked as down there. The gateway that comes with a WAN's lease or PPP session counts
+too, saved on that page or not. OPNsense measures a gateway only once it is saved there with **Disable
+Gateway Monitoring** not ticked; of one it does not measure the screen says `WAN unmonitored`, and never
+what another gateway does. `WAN no gateway` means that there is none at the moment.
+
 The **ports** screen is the only contact this plugin has with os-linkhealth, another plugin of the family: it
 reads `/var/db/linkhealth/status.json` if that file happens to exist, and the screen simply does not
-appear in the list if it does not. There is no dependency, no shared code and no package requirement
-in either direction. Install one, both, or neither.
+appear in the list if it does not. Nor does it when the file is more than ten minutes old: os-linkhealth
+writes it every minute, so an old one is what it said before it was switched off. There is no dependency,
+no shared code and no package requirement in either direction. Install one, both, or neither.
 
 ## The keys
 
@@ -324,7 +333,8 @@ None of which the plugin depends on:
 Every key does what its row on the **Buttons** tab says: next or previous screen, open the menu, back
 to the rotation, hold or resume the rotation, show one chosen screen, the backlight, or nothing. A key
 with no row keeps its default - down for the next screen, up for the previous one, Enter for the
-menu, Escape back to the rotation.
+menu, Escape back to the rotation. The backlight is LCDd's to switch, on a panel whose driver can: one
+the plugin draws itself (below) takes no command for it.
 
 The menu is laid out the way the vendor's own firmware lays out its menu on this hardware (read off
 the XGS 3300's original firmware): a main menu of lists, each entry opening another list, showing two
@@ -687,12 +697,24 @@ on `main` reaches installed firewalls when it is released, not before; with no r
 - **What happened** is in the system log as `self-update`, in
   `/usr/local/share/os-frontpanel/update.json`, and the installer's output in `update.log` beside it.
 - `/usr/local/opnsense/scripts/frontpanel/self-update.py check` says what it would do and changes nothing.
-- An update leaves a running panel on the code it started with, as a hand install does; it
-  takes the new code at its next start.
+- **A running panel goes over to the new code by itself**, within a few minutes of an update or a
+  hand install. The screen client notices the new files and runs the new code in its own place, over the
+  serial port or the LCDd connection it already has: the last screen stays on the glass for the moment
+  that takes, where a restart blanks it. It waits while OPNsense is being updated and while somebody is
+  at the panel - the menu, a screen a key stopped it on or holds, the ruler, a test line - and where the
+  new code does not start, or would draw this panel another way, it stays on the code it has and says why
+  in the system log. What a new version writes into LCDd's own configuration is read at the next start, as
+  ever. A panel that 1.0.14 or an earlier release started does none of this: it takes the new code at its
+  next start (`configctl frontpanel restart`, or a boot). Read at the panel's serial port on an XGS 3300 on
+  2026-12-29: two updates were taken within 100 seconds each, by the same process, with whole screens only
+  and never more than four seconds between two of them; a version that did not start left the panel as it
+  was, with one line in the log, and the good one after it was taken eight minutes later.
 
 Tested by `tools/test-self-update.py`, which the checks run - releases made and signed in the test with
 throwaway keys: what is taken and refused, and what an update installs - and on an XGS 3300 through the
 *Plugins* tab, with seven other plugins: [the plugins' signed releases, measured](https://github.com/AbdelmonemAwad/os-xgs-npu/blob/main/docs/measurements/signed-plugin-releases-2026-11-07.md).
+How a release is laid down is tested by `tools/test-copy-files.py`: each file whole, by a rename, and none of
+them where the disk has no room for all; and what the package's removal takes of a release installed over it.
 
 <!-- selfcheck: begin - written by os-xgs-npu's tools/selfcheck/generate.py from selfcheck.json -->
 
@@ -716,7 +738,8 @@ update, the firewall short of memory or room - is no failure: every part stays a
 a line in the system log says so, and the next hour looks again. What still fails after three hours of that,
 with the library still left out, has failed.
 
-The self-checks of all the plugins installed look one after another, never all at once. The record of the
+The self-checks of all the plugins installed look one after another, so that they do not load the firewall
+together; one that has waited half an hour for its turn looks all the same. The record of the
 last one is `/var/db/os-frontpanel/selfcheck.json`. It cannot see what no file and no command shows: how OPNsense
 behaves with real traffic.
 

@@ -52,6 +52,7 @@
         frontpanel.py panels           the appliance table, joined to this machine
         frontpanel.py diagnostics      the keys and the panels report in one answer
         frontpanel.py client           the screen client itself (started by `start`)
+        frontpanel.py takeover         asked by a running client before it goes over to this code
         frontpanel.py mode             who draws the panel: lcdd, or direct - the plugin itself
 
     ---------------------------------------------------------------------------
@@ -142,6 +143,11 @@ CLIENT_SUPERVISOR = os.path.join(RUN_DIR, 'client.supervisor.pid')
 # (os-frontpanel issue 63).
 DIRECT_MARK = os.path.join(RUN_DIR, 'direct')
 
+# The pid of a screen client that goes over to an update's code by itself. The
+# installers read it: a client that a version before that one started is not in
+# it, and needs a restart.
+RENEWS = os.path.join(RUN_DIR, 'client.renews')
+
 LCDD_LOG = keypad.LOG
 CLIENT_LOG = os.path.join(LOG_DIR, 'client.log')
 
@@ -198,6 +204,22 @@ RELOAD_SECONDS = 5
 # rather than a setting, as the menu's own timeout is: it is not a pace of the
 # display anybody tunes, and every press starts it again.
 PINNED_SECONDS = 120
+
+# The files the screen client runs. Python reads them once, when it starts, so
+# an update that puts new ones in their place changes nothing in a client that
+# is running: it looks at them itself, this often, and goes over to the new ones
+# (Client.renew). New ones that do not start here, or would draw this panel
+# another way, are asked again after the longer wait. CODE_WAIT is how long an
+# answer is waited for, with nothing drawn meanwhile.
+CODE = ('frontpanel.py', 'bridge.py', 'config.py', 'keys.py', 'menu.py', 'safemode.py',
+        'screens.py', 'panels.json')
+CODE_SECONDS = 60
+CODE_RETRY_SECONDS = 600
+CODE_WAIT = 15
+
+# In the environment of a client that takes the place of the one before it: the
+# number of the open connection that one leaves it.
+HANDOVER = 'FRONTPANEL_HANDOVER'
 
 # The four names this plugin was written against, behind everything else. They
 # are the ones panels.json ships for the appliance whose keypad was measured,
@@ -557,11 +579,62 @@ def wanted_keys(options):
     return names
 
 
+def code_stamp():
+    """What tells one installed copy of CODE from the next, or None while a file of it is not there."""
+    stamp = []
+    for name in CODE:
+        try:
+            found = os.stat(os.path.join(HERE, name))
+        except OSError:
+            return None
+        stamp.append((found.st_size, found.st_mtime_ns, found.st_ino))
+    return stamp
+
+
+def ask_new_code(drawn):
+    """Whether the code in place now can go on with a panel drawn as `drawn` says.
+
+    '' where it can, None where this is not the moment - an update is still going
+    on, or the settings say off, as they also read while OPNsense saves them - and
+    else why not. It is started once, as `takeover`, and answers itself: what does
+    not start there would not start in this client's place.
+    """
+    try:
+        done = subprocess.run([PYTHON, os.path.join(HERE, 'frontpanel.py'), 'takeover'],
+                              stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                              timeout=CODE_WAIT)
+    except (OSError, subprocess.SubprocessError) as failure:
+        return 'it could not be started: %s' % failure
+    try:
+        answer = json.loads(done.stdout)
+        if answer['status'] != 'ok':
+            return str(answer.get('message'))
+        if not answer['quiet'] or not answer['enabled']:
+            return None
+        if answer['drawn'] != drawn:
+            return 'it would draw this panel another way, which takes a restart'
+    except (ValueError, KeyError, TypeError):
+        said = (done.stderr or '').strip().splitlines()
+        return 'it does not start: %s' % (said[-1] if said else 'exit %d' % done.returncode)
+    return ''
+
+
+def handed_over():
+    """The connection the client before this one left open for it, or None."""
+    number = os.environ.pop(HANDOVER, '')
+    try:
+        os.set_inheritable(int(number), False)
+        return int(number)
+    except (ValueError, OSError):
+        return None
+
+
 class Client(object):
     """Keeps LCDd supplied with screens for as long as it is asked to."""
 
-    def __init__(self, options):
+    def __init__(self, options, kept=None):
         self.options = options
+        self.kept = kept       # the connection of the client this one takes over from
         # On a panel LCDd draws wrongly the client draws it itself, through an
         # object that answers the same commands - see bridge.Direct.
         self.direct = config.draws_direct(options, appliance_entry())
@@ -574,6 +647,7 @@ class Client(object):
         self.pinned = ''       # a screen a key press stuck us on, or ''
         self.pinned_at = 0.0
         self.held = False      # the rotation paused by a key, until a key resumes it
+        self.lit = True        # the backlight, as the key that switches it left it
         self.menu = None       # a menu.Menu while the menu is open, else None
         self.menu_at = 0.0
         self.port = None       # the panel's port, where the plugin reads the keys itself
@@ -583,6 +657,10 @@ class Client(object):
         self.content_at = 0.0
         self.availability_at = 0.0
         self.reload_at = 0.0
+        self.code = code_stamp()     # the files this runs
+        self.code_seen = self.code   # the files the last look found
+        self.code_due = time.monotonic() + CODE_SECONDS
+        self.code_refused = ''       # why new ones were not taken, once said
         try:
             self.config_at = os.path.getmtime(config.CONFIG_XML)
         except OSError:
@@ -608,6 +686,7 @@ class Client(object):
         self.visible = ''
         self.pinned = ''
         self.held = False
+        self.lit = True
         self.menu = None
         self.open_port()
         self.refresh_screens()
@@ -817,6 +896,77 @@ class Client(object):
                                 if self.options['keypad'] else {})
             self.panel.wait = max(1, int(fresh.get('screen_seconds') or 3))
 
+    def drawn(self):
+        """What a start settles for as long as the panel runs: who draws it, its port and its size."""
+        return [self.direct, self.options['device'], self.options['size']]
+
+    def busy(self):
+        """Whether the panel shows something a start would lose.
+
+        A screen somebody stopped it on, the menu, a backlight a key switched off;
+        on a panel the plugin draws itself, which has no backlight to switch, the
+        ruler or a test line.
+        """
+        if self.pinned or self.held or self.aligning or self.menu is not None:
+            return True
+        return bool(set(self.panel.screens) - set(self.added)) if self.direct else not self.lit
+
+    def renew(self, now):
+        """Go over to the code an update has put in place of this client's.
+
+        A restart would do it too, and is what this is instead of: it blanks the
+        glass, and it lets go of the port, after which the text of an XGS 3100's
+        panel was found sixteen cells along (os-xgs-npu issue 901). Nor is it the
+        installers' to give: somebody may be standing in front of the panel.
+
+        New files are taken once two looks in a row find the same ones, so not
+        while they are being put in place, at a moment when nobody is using the
+        panel, and only if the new code starts here and would draw this panel as
+        it is drawn now. Anything else waits: for the next look, or for a restart.
+        """
+        self.code_due = now + CODE_SECONDS
+        found = code_stamp()
+        settled = found == self.code_seen
+        self.code_seen = found
+        if found is None or found == self.code or not settled or self.busy():
+            return
+
+        refused = ask_new_code(self.drawn())
+        if refused is None:
+            return
+        if not refused:
+            refused = self.go_over()
+        self.code_due = now + CODE_RETRY_SECONDS
+        if refused != self.code_refused and not _stopping:
+            self.code_refused = refused
+            log('the plugin was updated and the panel stays on the code it started with: %s' % refused,
+                syslog.LOG_WARNING)
+
+    def go_over(self):
+        """Run the new code in place of this one; does not return, or says why it could not.
+
+        In the same process, so its supervisor, the pidfiles and the log go on as
+        they are. The connection this client has - the port of a panel it draws
+        itself, or the one to LCDd - is left open across that and closed by the new
+        client once it has drawn over one of its own (serve()). The port is then
+        never let go, so nothing on its line changes, and what is on the glass
+        stays there until the first whole screen of the new client; and LCDd is
+        never without a client's screens, so it does not show its own.
+        """
+        if _stopping:
+            return 'it was being stopped'
+        log('the plugin was updated: the panel goes on with its new code')
+        print('going over to the new code', file=sys.stderr, flush=True)
+        kept = self.panel.sock.fileno()
+        os.environ[HANDOVER] = str(kept)
+        try:
+            os.set_inheritable(kept, True)
+            os.execv(PYTHON, [PYTHON, os.path.join(HERE, 'frontpanel.py'), 'client'])
+        except OSError as failure:
+            del os.environ[HANDOVER]
+            os.set_inheritable(kept, False)
+            return 'it could not be started: %s' % failure
+
     def order(self):
         """The screens in the order the settings asked for them.
 
@@ -980,7 +1130,10 @@ class Client(object):
         elif action == 'backlight':
             # Whether anything happens is the driver's business; LCDd takes the
             # command from any client and the ones that cannot do it ignore it.
-            self.panel.send('backlight toggle')
+            # On or off, in so many words: LCDd's own "toggle" changes nothing
+            # for a client that has never said either.
+            self.lit = not self.lit
+            self.panel.send('backlight %s' % ('on' if self.lit else 'off'))
             self.hold_shown()
         elif action == 'none' and not self.pinned:
             # A key with nothing of its own to do still stops the rotation.
@@ -1065,6 +1218,12 @@ class Client(object):
             for name in self.read_port():
                 self.key(name)
 
+            if self.kept is not None:
+                # The new client's screens are up over a connection of its own:
+                # the one of the client before it goes, and its screens with it.
+                os.close(self.kept)
+                self.kept = None
+
             now = time.monotonic()
 
             if self.direct and self.panel.ruler_on and self.menu is not None:
@@ -1092,6 +1251,8 @@ class Client(object):
             if now - self.availability_at >= AVAILABILITY_SECONDS:
                 self.refresh_screens()
             self.resume(now)
+            if now >= self.code_due:
+                self.renew(now)
 
     def run(self):
         """Keep serving, and keep coming back when LCDd goes away.
@@ -1780,6 +1941,24 @@ def panels():
     }
 
 
+def takeover():
+    """What a running client asks this code before it goes over to it (ask_new_code()).
+
+    A start, up to the panel: this code loads, reads the settings and finds the
+    appliance, and says how it would draw the panel. The panel is not touched -
+    it is the running client's still. `quiet` is false in the middle of an
+    update, of this plugin's packages or of OPNsense, and at boot.
+    """
+    import selfcheck_core
+    options = config.settings()
+    return {
+        'status': 'ok',
+        'quiet': selfcheck_core.quiet(),
+        'enabled': options['enabled'],
+        'drawn': Client(options).drawn(),
+    }
+
+
 def diagnostics():
     """The two reports the settings page reads side by side, in one answer.
 
@@ -1809,7 +1988,18 @@ def main(argv):
         signal.signal(signal.SIGINT, _on_term)
         ensure_dirs()
         log('frontpanel.py, from os-frontpanel (https://github.com/AbdelmonemAwad/os-frontpanel)')
-        Client(config.settings()).run()
+        try:
+            config.write_atomic(RENEWS, '%d\n' % os.getpid(), 0o644)
+        except OSError:
+            pass
+        kept = handed_over()
+        options = config.settings()
+        while kept is not None and not options['enabled'] and not _stopping:
+            # Switched on a moment ago, for the client this one takes over from:
+            # OPNsense is writing config.xml, and what was read is the defaults.
+            time.sleep(0.5)
+            options = config.settings()
+        Client(options, kept).run()
         return 0
 
     handlers = {
@@ -1828,6 +2018,7 @@ def main(argv):
         'presses': presses,
         'align': lambda: align(argv[2] if len(argv) > 2 else ''),
         'panels': panels,
+        'takeover': takeover,
         'diagnostics': diagnostics,
         # The text is whatever the settings page put in the box, and an empty
         # box is a perfectly good request: test() has a line of its own for it.

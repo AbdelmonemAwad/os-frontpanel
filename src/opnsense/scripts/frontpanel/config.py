@@ -83,11 +83,14 @@ import shlex
 import stat
 import subprocess
 import tempfile
+import time
 import xml.etree.ElementTree as ET
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 CONFIG_XML = '/conf/config.xml'
+SAVE_WAIT = 5.0         # seconds a save of config.xml under way is waited for, at most
+SAVE_LOOK = 0.1         # and between two looks at it meanwhile
 MODEL = './OPNsense/FrontPanel'
 GENERAL = MODEL + '/general'
 KEYGRID = MODEL + '/buttons'
@@ -580,6 +583,24 @@ def serial_speed(options, panel):
     return 2400 if (options.get('connection') or '').strip() == 'ezio' else 9600
 
 
+def config_root(path=CONFIG_XML):
+    """config.xml's root element. OPNsense saves the file in place: Config::save() empties it, builds the new text
+    and only then writes it, so a read that meets a save finds nothing in it, or a text without its end. It is
+    looked at again until it is whole, SAVE_WAIT seconds at most; one that stays broken is an error, as it is to
+    ET.parse(), and one that is not there is one at once. It is read in one piece: a save between two would
+    spoil what began whole. OPNsense's lock is not waited for: a page's action holds it over a whole file."""
+    give_up = time.monotonic() + SAVE_WAIT
+    while True:
+        try:
+            with open(path, 'rb') as handle:
+                text = handle.read()
+            return ET.fromstring(text)
+        except ET.ParseError:
+            if time.monotonic() >= give_up:
+                raise
+        time.sleep(SAVE_LOOK)
+
+
 def settings(root=None):
     """The plugin's settings, with the shipped defaults behind every one.
 
@@ -592,7 +613,7 @@ def settings(root=None):
 
     if root is None:
         try:
-            root = ET.parse(CONFIG_XML).getroot()
+            root = config_root(CONFIG_XML)
         except Exception:
             return values
 

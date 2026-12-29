@@ -46,6 +46,12 @@ jobs:
       - name: self-update.py takes a release only as signed
         run: python3 tools/test-self-update.py
 
+      # And how install/install.sh lays a release down: install/copy-files.sh, each file whole, and none of them
+      # where the disk has no room for all; the release keys the release holds and no other; and configd restarted
+      # though another plugin's install restarts it at that moment.
+      - name: A release's files laid down whole or not at all
+        run: python3 tools/test-copy-files.py
+
   log-tag:
     name: log tag
     runs-on: ubuntu-latest
@@ -78,14 +84,33 @@ jobs:
       # What an XGS 3100's owner asked for (os-xgs-npu issues 901 and 990): a throughput screen per
       # chosen interface and the migration from the one kernel name saved before, the keys stopping
       # the rotation, the 3100's own entry, no heartbeat on a panel the plugin draws, and the hint
-      # when the saved settings differ from the entry. PHP is the runner's, for the migration.
+      # when the saved settings differ from the entry; and the desktops' entries, which propose
+      # nothing. PHP is the runner's, for the migration and an image's first boot.
       - name: the screens, the keys and the 3100's entry
         run: python3 tools/test-panel.py
+
+      # Two screens that say what others measured: the gateway OPNsense's default route takes, and
+      # os-linkhealth's ports - what a verdict was given for, no rate of broken frames printed as
+      # none, and nothing of a status document that is no longer written.
+      - name: the gateway's and the ports' screens
+        run: python3 tools/test-screens.py
+
+      # The settings page on a call that failed: it says that no answer came and keeps what the last
+      # one said, instead of no serial port and a panel without keys. Its script runs in node.
+      - name: the page tells a call that failed from an answer
+        run: python3 tools/test-page.py
 
       # A panel the plugin draws itself, through a restart (issue 56): only whole screens are written,
       # the stop's blank one too, so the text stays where it was. A pseudo-terminal is the panel's port.
       - name: a restart leaves the text where it was
         run: python3 tools/test-ring.py
+
+      # The screen client, run as the service runs it, while its files are updated under it: it goes
+      # over to the new code by itself, with no blank or partial screen on the way and the port never
+      # let go, and stays on what it has where the new code does not start, would draw the panel
+      # another way, or somebody is at the panel. A pseudo-terminal and a stand-in for LCDd.
+      - name: a running panel goes over to an update by itself
+        run: python3 tools/test-renew.py
 
       # The pidfile Services and the dashboard judge the service by (issue 63): LCDd's where LCDd
       # draws the panel, the screen client's where a start recorded that the client draws it itself,
@@ -93,6 +118,11 @@ jobs:
       # that record. PHP and sh are the runner's; the processes are sleeps.
       - name: Services judges the process that holds the panel
         run: python3 tools/test-services.py
+
+      # Each script that reads config.xml, while OPNsense saves it: the file is emptied first and written
+      # when the new text is built, and what it says is waited for, not taken for the defaults.
+      - name: The configuration read while it is saved
+        run: python3 tools/test-config-read.py
 
       # install.sh, uninstall.sh and the package's post-install, run in a temporary root: a new
       # install starts a panel that is switched on in the settings kept from before, and no other.

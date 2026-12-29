@@ -33,6 +33,7 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 SCRIPTS = os.path.join(ROOT, 'src', 'opnsense', 'scripts', 'frontpanel')
+os.environ['SELFCHECK_RECORD'] = ''     # nothing switched off by the self-check, wherever this runs
 MIGRATION = os.path.join(ROOT, 'src', 'opnsense', 'mvc', 'app', 'models', 'OPNsense', 'FrontPanel',
                          'Migrations', 'M1_3_0.php')
 ENABLE = os.path.join(ROOT, 'install', 'enable.sh')
@@ -277,7 +278,9 @@ check('two desktop entries', len(DESK), 2)
 check('which propose nothing', [(PANELS[k]['driver'], PANELS[k]['options']) for k in DESK], [('', {}), ('', {})])
 check('an XGS 136 is a desktop', matched(maker=MAKER, product='XGS', version='08', serial='XYZAMDA0201-000312345678')
       in DESK, True)
-check('an XGS 87 too', matched(maker=MAKER, product='XGS', version='03', serial='XYZAMDA0200-000112345678') in DESK, True)
+check('an XGS 87 too, and the other two boards', [matched(maker=MAKER, product='XGS', version='03', serial=serial) in DESK
+                                                 for serial in ('XYZAMDA0200-000112345678', 'XYZAMDA0208-000112345678',
+                                                                'XYZAMDA0224-000112345678')], [True, True, True])
 check('an XGS 118w by its system version',
       matched(maker=MAKER, product='XGS', version='03', system='118Wr1', serial='') in DESK, True)
 check('an XGS 4500 is not', matched(maker=MAKER, product='XGS', version='4500r3', system='4500r3', serial='') in DESK, False)
@@ -408,6 +411,7 @@ if frontpanel is not None:
         one.pinned = ''
         one.pinned_at = 0.0
         one.held = False
+        one.lit = True
         one.menu = None
         one.aligning = False
         return one
@@ -450,6 +454,28 @@ if frontpanel is not None:
     panel.key('Left')
     panel.resume(panel.pinned_at + frontpanel.PINNED_SECONDS * 10)
     check('the hold key still holds until it is pressed again', panel.pinned, 'wan')
+
+    # LCDd 0.5.9's own rule (its server/commands/client_commands.c): a client begins with neither on nor
+    # off said, which is drawn lit, and "toggle" changes only a client that has said one of the two.
+    class Lamp(Glass):
+        lit = None
+
+        def send(self, line):
+            said = line.split()[1] if line.startswith('backlight ') else ''
+            if said == 'toggle':
+                self.lit = None if self.lit is None else not self.lit
+            elif said:
+                self.lit = said == 'on'
+
+    panel = client()
+    panel.panel = Lamp()
+    panel.options['keys'] = [{'key': 'Left', 'action': 'backlight'}]
+    panel.actions = frontpanel.keypad.actions_for(panel.options)
+    lit = []
+    for _ in range(3):
+        panel.key('Left')
+        lit.append(panel.panel.lit)
+    check('the backlight key: off with the first press, on with the next, off again', lit, [False, True, False])
 
     # The Diagnostics tab's report: an entry with a driver is a proposal; a desktop's, with none, is a
     # hint only - no "Matched entry", no unconfirmed-proposal warning, nothing to put in the settings.

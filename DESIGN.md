@@ -13,10 +13,10 @@ or **R** (reported). Nothing unmarked is a fact.
 
 ---
 
-## 1. We write no display code
+## 1. Where LCDproc can draw the panel, we write no display code
 
-The panel is a 16×2 character LCD with four keys on the second serial port. LCDproc already speaks
-to it, and OPNsense already carries LCDproc:
+The XG 330's panel is a 16×2 character LCD with four keys on the second serial port. LCDproc already
+speaks to it, and OPNsense already carries LCDproc:
 
 | Layer | Where it comes from |
 |---|---|
@@ -29,11 +29,19 @@ without a single error, and the panel was photographed showing live CPU, memory 
 screens where it had shown the vendor's `SOPHOS Protection` splash since the day OPNsense was
 installed.
 
-Sophos's own firmware drove this same panel with LCDproc's own `lcdd` binary on `/dev/ttyS1` — the
-Linux name for this exact port (**R**). The panel never spoke a proprietary protocol.
+The vendor's own firmware drives its panels from `/dev/ttyS1` — the Linux name for this exact port —
+with a daemon of its own that is not LCDproc (**V**, on an XGS 3300, 2026-09-28; `docs/panels.md`).
+This panel never spoke a proprietary protocol.
 
-So this plugin ships: a configuration generator, a service, a screen client, a settings page, and
-nothing that talks to a serial port.
+So for such a panel this plugin ships a configuration generator, a service, a screen client and a
+settings page, and nothing that talks to a serial port.
+
+**The XGS 3300's panel is the exception** (**V**, 2026-10-17). Its bridge carries out no positioning
+command and writes every character at a cursor that runs round all forty cells, so LCDd, which
+rewrites only what changed, moves the picture with every update. Where the appliance table says
+`"direct": true` LCDd is not started: the screen client opens the port and writes whole screens, forty
+characters at once and never a command, which leaves the cursor where it was (`bridge.py`; the README's
+"The buttons and the menu").
 
 ## 2. What it is for, in order
 
@@ -71,9 +79,11 @@ should make on its own initiative.
 
 ## 4. The keypad is not assumed
 
-The four keys are **polled**, never volunteered: the host sends a poll byte and the panel answers
-with a key code (**D**, from LCDproc's `hd44780-serial.c`). Nothing arrives by listening, which is
-why a passive probe on this machine saw nothing.
+The XG 330's four keys are **polled**, never volunteered: the host sends a poll byte and the panel
+answers with a key code (**D**, from LCDproc's `hd44780-serial.c`). Nothing arrives by listening, which
+is why a passive probe on this machine saw nothing. The XGS 3300's are the opposite: its bridge answers
+no poll and sends one letter for each press by itself (**V**, 2026-10-17), which the screen client reads
+from the port; the entry's `keybytes` say which letter is which key.
 
 **The keys are proven on this appliance** (**V**, 2026-09-21). All four report, and the mapping was
 measured one button at a time rather than assumed:
@@ -188,8 +198,9 @@ Each screen is a small generator: it returns two lines of at most `size` columns
 - **message** — two fixed lines the owner writes, one to a row, for a rack somebody else walks past
 
 The ports screen reads os-linkhealth's status document if it is there and disappears from the list
-if it is not. That is the whole of the relationship between the two plugins: one file, read-only,
-optional.
+if it is not, or if it is more than ten minutes old: os-linkhealth writes it every minute, so an
+older one is what it said before it was switched off. That is the whole of the relationship between
+the two plugins: one file, read-only, optional.
 
 ## 7. Layout
 
@@ -198,7 +209,7 @@ Makefile, pkg-descr, README.md, DESIGN.md
 install/{install.sh,uninstall.sh,enable.sh}
 src/etc/rc.d/frontpanel                      the service
 src/opnsense/service/conf/actions.d/actions_frontpanel.conf
-src/opnsense/scripts/frontpanel/{frontpanel.py,screens.py,config.py,panels.json,keys.py}
+src/opnsense/scripts/frontpanel/{frontpanel.py,bridge.py,screens.py,menu.py,config.py,panels.json,keys.py}
 src/opnsense/scripts/frontpanel/{place-menu.sh,menu/own.xml,menu/xgs.xml}   the menu place, written at install
 src/opnsense/mvc/app/models/OPNsense/FrontPanel/{FrontPanel.xml,FrontPanel.php,ACL/ACL.xml}
 src/opnsense/mvc/app/controllers/OPNsense/FrontPanel/{IndexController.php,forms/general.xml,Api/*.php}
@@ -210,7 +221,12 @@ Menu: **System → Front Panel** (it is about the appliance, not about the netwo
 
 ## 8. What this plugin does not do
 
-- It does not write to a serial port itself. LCDd does.
+- It does not write to a serial port itself where LCDd can draw the panel. Where it cannot, the screen
+  client does (section 1).
+- It does not restart the panel for an update of its own. The screen client notices the new files and
+  runs the new code in its own place, over the port or the LCDd connection it already has
+  (`Client.renew()` in `frontpanel.py`): a restart blanks the glass, and lets go of a port whose panel
+  may lose its place by it.
 - It does not claim a port that something else is using; it checks first, and `/dev/cuau1` carries
   no console on this machine (**V**: `/etc/ttys` runs a getty there only `onifconsole`, and the
   console is `ttyu0`).
