@@ -35,7 +35,35 @@ Plugin Changelog
 
 1.0.15
 
-* The right gateway on the panel, and an update it takes by itself
+* The Internet screen speaks of the gateway OPNsense's default route
+  takes. With two monitored gateways it took the first by name, and for
+  a WAN with a DHCP lease or a PPP session it could take another router:
+  "WAN ok" or "WAN DOWN" of a line that is not the WAN's (#87). A
+  default gateway that OPNsense does not monitor reads "WAN unmonitored"
+* A running panel takes an update by itself within a few minutes,
+  without a blank. A version that does not start leaves the panel as it
+  is, and the log says why. The first update to this version still needs
+  one restart of the panel, from its page or by a boot
+* The ports screen goes ten minutes after os-linkhealth was switched off
+  or removed. It stayed for good, with the last thing it had been told
+* The temperature screen counts the processor's cores and threads. It
+  counted the readings: "8 cores" on an XGS 3300, whose processor has
+  four (#86)
+* A port with fewer than 500 broken frames in a million no longer reads
+  "0.0% bad frames", and the reason shown is the one the verdict was
+  given for
+* When the firewall does not answer, the page says so and keeps what was
+  drawn. It said that there are no keys and no serial port, and the next
+  click on a key could save a second row for it
+* The key for the backlight switches it, on a panel LCDd draws whose
+  driver can. LCDd did nothing with what it was sent before
+* An install or an update that stops in the middle leaves the version
+  before in place and running: each file is laid down whole, by a
+  rename. The package's removal takes what a later release brought too
+* A configuration OPNsense is just saving is waited for, five seconds at
+  most: it was read as an empty one
+* The self-check looks again where its own record is damaged, and says
+  so where the disk is full
 
 1.0.14
 
