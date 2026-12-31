@@ -17,9 +17,13 @@
   - the ports: a rate of broken frames is never printed as none, and is whole on sixteen columns; the second
     line is what the verdict was given for, not a few broken frames beside it; a status document
     os-linkhealth no longer writes is not taken for the ports as they are, and the page is told why;
-  - the temperature: the cores and threads under it are the kernel's count, not the number of readings.
+  - the temperature: the cores and threads under it are the kernel's count, not the number of readings;
+  - the versions: OPNsense's and the running kernel's, whole on sixteen columns;
+  - the driver: the release that runs and not the one installed, between an update and its restart; the
+    same release for a module built anew for a new kernel; absent where os-xgs-npu is not installed.
 
     python3 tools/test-screens.py"""
+import hashlib
 import json
 import os
 import shutil
@@ -292,6 +296,120 @@ processor(0, 0, readings=4)
 check('a kernel that gives no count: none is made up', screens.render('temperature', 20, 2, {}), ['CPU 46C max 46C', ''])
 processor(2, 4, readings=0)
 check('no sensor, no screen', screens.render('temperature', 20, 2, {}), None)
+
+
+# --- the versions ---------------------------------------------------------------------------------
+
+def firewall(core='26.7.11p3', kernel='15.1-RELEASE-p8', booted=None, modules=('octep.ko',)):
+    """What the firewall answers of itself: its versions, when it started and the modules in its kernel."""
+    def answer(command):
+        if command[0].endswith('opnsense-version'):
+            return core + '\n' if core else ''
+        if command[0].endswith('kldstat'):
+            return 'Id Refs Address                Size Name\n' + ''.join(
+                '%2d    1 0xffffffff82a00000   10000 %s\n' % (n, name) for n, name in enumerate(('kernel',) + modules, 1))
+        values = {'kern.osrelease': kernel, 'kern.boottime': booted and '{ sec = %d, usec = 1 } Thu Dec 31' % booted}
+        return ''.join('%s=%s\n' % (name, values[name]) for name in command[2:] if values.get(name))
+    screens._run = answer
+
+
+def shown(name, width=16):
+    return screens.render(name, width, 2, {})
+
+
+firewall()
+check('the versions on twenty columns', shown('versions', 20), ['OPNsense 26.7.11p3', 'Kernel 15.1-p8'])
+check('and on sixteen, where the name gives way to the number', shown('versions'), ['OPN 26.7.11p3', 'Kernel 15.1-p8'])
+firewall(core='26.7.9', kernel='15.1-RELEASE')
+check('a shorter one keeps the name there', shown('versions'), ['OPNsense 26.7.9', 'Kernel 15.1'])
+firewall(core='')
+check('no answer for one of them is said', shown('versions'), ['OPNsense ?', 'Kernel 15.1-p8'])
+firewall(core='', kernel='')
+check('with none there is no screen', shown('versions'), None)
+
+# --- the driver -----------------------------------------------------------------------------------
+
+screens.DRIVER_SHARE = os.path.join(WORK, 'share')
+screens.DRIVER_MODULES = os.path.join(WORK, 'modules')
+screens.DRIVER_LOADED = os.path.join(WORK, 'loaded.json')
+for name in (os.path.join(screens.DRIVER_SHARE, 'source.prev'), screens.DRIVER_MODULES):
+    os.makedirs(name)
+NOW = int(time.time())
+BOOT = NOW - 3600
+OCTEP = os.path.join(screens.DRIVER_MODULES, 'octep.ko')
+
+
+def laid(path, text, age):
+    with open(path, 'w', encoding='utf-8') as handle:
+        handle.write(text)
+    os.utime(path, (NOW - age, NOW - age))
+
+
+def installed(release, age, commit='0123456789abcdef', module='driver', module_age=None):
+    """A release installed `age` seconds ago, and its module."""
+    laid(os.path.join(screens.DRIVER_SHARE, 'installed.json'),
+         json.dumps(dict({'commit': commit, 'date': '2026-12-29T23:08:14+04:00', 'installed_at': NOW - age},
+                         **({'release': release} if release else {}))), age)
+    laid(OCTEP, module, age if module_age is None else module_age)
+    laid(OCTEP + '.kernel', 'FreeBSD 15.1-RELEASE-p8', age)
+
+
+def before(release, age):
+    """The tree of the release an update took the place of."""
+    laid(os.path.join(screens.DRIVER_SHARE, 'source.prev', '.update-commit'),
+         'fedcba9876543210 2026-12-01T10:00:00+04:00 %s\n' % release, age)
+
+
+def kept(module, booted=BOOT):
+    """What an update kept of the module this boot loaded."""
+    laid(screens.DRIVER_LOADED, json.dumps(
+        {'boottime': booted, 'modules': {OCTEP: hashlib.md5(module.encode()).hexdigest()} if module else {}}), 60)
+
+
+def page():
+    return [entry for entry in screens.catalogue(16, 2, {}) if entry['key'] == 'driver'][0]
+
+
+firewall(booted=BOOT)
+check('os-xgs-npu not installed: no screen', shown('driver'), None)
+check('and the page is told why', 'is not installed' in page()['reason'], True)
+check("nor an entry in the panel's menu", [item.title for item in menu.tree({}, 16, []).children[0].children
+                                           if item.title in ('Driver', 'Versions')], ['Versions'])
+installed('v1.0.0-beta.1', 7200)
+check('the release installed before this boot runs', shown('driver'), ['Driver octep', '1.0.0-beta.1'])
+check("and is in the menu", [item.title for item in menu.tree({}, 16, []).children[0].children
+                             if item.title in ('Driver', 'Versions')], ['Versions', 'Driver'])
+check('nothing waits for a restart', 'waiting' in page(), False)
+installed('v0.2.0-alpha.3.1', 7200)
+check('sixteen columns hold a longer number', shown('driver')[1], '0.2.0-alpha.3.1')
+installed('', 7200)
+check('a build of a branch: its commit and its day', shown('driver')[1], '0123456 26-12-29')
+
+installed('v1.0.0-beta.1', 7200, module='for the new kernel', module_age=60)
+check('the same release built for a new kernel before the restart is no other one', shown('driver'),
+      ['Driver octep', '1.0.0-beta.1'])
+
+before('v0.2.0-alpha.6', 7200)
+installed('v1.0.0-beta.1', 60, module='new driver')
+kept('old driver')
+check('an update in this boot: the release before it runs', shown('driver'), ['Old driver runs', '0.2.0-alpha.6'])
+check('and the page is told which one waits', page().get('waiting'), '1.0.0-beta.1')
+kept('new driver')
+check('an update whose driver is the same leaves nothing waiting', (shown('driver'), 'waiting' in page()),
+      (['Driver octep', '1.0.0-beta.1'], False))
+kept('old driver')
+before('v0.2.0-alpha.6', 120)
+check('two updates in one boot: the first of them never ran', shown('driver'), ['Old driver runs', 'restart for new'])
+kept('old driver', booted=BOOT - 86400)
+check('what was kept in another boot says nothing of this one', shown('driver'), ['Driver on disk', '1.0.0-beta.1'])
+kept('')
+check('put there by hand since the boot: the one on the disk', shown('driver'), ['Driver on disk', '1.0.0-beta.1'])
+
+installed('v1.0.0-beta.1', 7200)
+firewall(booted=BOOT, modules=('npuep.ko',))
+check('a driver the kernel has not taken', shown('driver'), ['Driver octep', 'not loaded'])
+os.unlink(OCTEP + '.kernel')
+check("a module of another's is not taken for it", shown('driver'), None)
 
 shutil.rmtree(WORK, ignore_errors=True)
 print('%d failed' % failures if failures else 'all passed')

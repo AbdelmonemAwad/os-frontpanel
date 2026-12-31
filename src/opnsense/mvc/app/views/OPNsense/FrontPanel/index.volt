@@ -68,6 +68,8 @@
             'throughput': "{{ lang._('Throughput') }}",
             'system': "{{ lang._('Processor, memory, uptime') }}",
             'temperature': "{{ lang._('Temperature') }}",
+            'versions': "{{ lang._('OPNsense and kernel versions') }}",
+            'driver': "{{ lang._('Running driver') }}",
             'ports': "{{ lang._('Port health') }}",
             'message': "{{ lang._('Message') }}"
         };
@@ -405,6 +407,13 @@
                 });
             } else if (entry.note) {
                 notes.push({type: 'info', text: String(entry.note)});
+            }
+            /* the driver's screen, between an update that brought a new one and the restart it asks for */
+            if (entry.waiting) {
+                notes.push({
+                    type: 'info',
+                    text: "{{ lang._('Installed, and running from the next restart on:') }}" + ' ' + String(entry.waiting)
+                });
             }
             /* why a screen has nothing to say - in the script's words, because only the script
                knows which file it went looking for */

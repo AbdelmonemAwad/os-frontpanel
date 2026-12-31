@@ -193,6 +193,9 @@ Each screen is a small generator: it returns two lines of at most `size` columns
 - **throughput** — in/out on each chosen interface, one screen each, in the order chosen
 - **system** — CPU, memory, uptime
 - **temperature** — the CPU sensor, where one exists
+- **versions** — OPNsense's version and the running kernel's
+- **driver** *(only where os-xgs-npu's driver is installed)* — the release that runs, which between an
+  update and its restart is the one before the one installed: `Old driver runs` / `0.2.0-alpha.6`
 - **ports** *(only when os-linkhealth is installed)* — the worst port and its verdict:
   `PortA3 FAIL` / `3.8% bad frames`
 - **message** — two fixed lines the owner writes, one to a row, for a rack somebody else walks past
@@ -201,6 +204,10 @@ The ports screen reads os-linkhealth's status document if it is there and disapp
 if it is not, or if it is more than ten minutes old: os-linkhealth writes it every minute, so an
 older one is what it said before it was switched off. That is the whole of the relationship between
 the two plugins: one file, read-only, optional.
+
+The driver screen reads what os-xgs-npu's installer and updates write of themselves: `installed.json`,
+the kernel stamp beside its module in `/boot/modules`, and the sum of the module this boot loaded, which
+an update keeps in `/var/db/os-xgs-npu/update/loaded.json`. Read-only and optional in the same way.
 
 ## 7. Layout
 

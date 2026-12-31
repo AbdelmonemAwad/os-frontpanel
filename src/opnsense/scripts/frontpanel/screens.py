@@ -67,6 +67,7 @@
 """
 
 import glob
+import hashlib
 import json
 import os
 import re
@@ -103,6 +104,13 @@ GATEWAY_STATUS = '/tmp/gateways.status'
 # gateway OPNsense ranks below the others' (Interface/Autoconf.php, Routing/Gateways.php).
 ROUTER_FILES = ('/tmp/%s_router', '/tmp/%s_routerv6')
 TUNNELS = ('gre', 'gif', 'ovpn', 'wg', 'ipsec')
+
+# os-xgs-npu's driver, where it is installed: what its installs and updates write of themselves, the
+# directory of its module, and what its last update kept of the module this boot loaded. Read only, as
+# os-linkhealth's status is, and without them the driver's screen does not exist.
+DRIVER_SHARE = '/usr/local/share/os-xgs-npu'
+DRIVER_MODULES = '/boot/modules'
+DRIVER_LOADED = '/var/db/os-xgs-npu/update/loaded.json'
 
 # How stale a kept sample may be before a rate computed from it stops meaning
 # anything. The screen client refreshes every couple of seconds, so it never
@@ -515,12 +523,15 @@ def memory_used():
     return max(0.0, min(100.0, 100.0 * used / physical))
 
 
+def boot_time():
+    """When this firewall started, in seconds since the epoch, or None."""
+    match = _BOOTTIME.search(_sysctl('kern.boottime').get('kern.boottime', ''))
+    return int(match.group(1)) if match else None
+
+
 def uptime_seconds():
-    raw = _sysctl('kern.boottime').get('kern.boottime', '')
-    match = _BOOTTIME.search(raw)
-    if not match:
-        return None
-    return max(0, int(time.time()) - int(match.group(1)))
+    booted = boot_time()
+    return None if booted is None else max(0, int(time.time()) - booted)
 
 
 def _netstat(device):
@@ -666,6 +677,88 @@ def linkhealth_status():
             return json.load(handle)
     except (OSError, ValueError):
         return None
+
+
+def _json_file(path):
+    """The object a JSON file holds, {} where there is none or it cannot be read."""
+    try:
+        with open(path, 'r', encoding='utf-8', errors='replace') as handle:
+            found = json.load(handle)
+    except (OSError, ValueError):
+        return {}
+    return found if isinstance(found, dict) else {}
+
+
+def _release(commit, date, tag):
+    """A release by its number, v1.0.0 as 1.0.0; a build of a branch by its commit and its day."""
+    if tag:
+        return re.sub(r'^v(?=[0-9])', '', tag)
+    return ' '.join(part for part in (commit[:7], date[2:10]) if part)
+
+
+def _release_before(booted):
+    """The release the last update took the place of, where it was there when this boot began, or ''."""
+    path = os.path.join(DRIVER_SHARE, 'source.prev', '.update-commit')
+    try:
+        if os.stat(path).st_mtime >= booted:
+            return ''
+        with open(path, 'r', encoding='utf-8', errors='replace') as handle:
+            return _release(*(handle.read().split() + ['', '', ''])[:3])
+    except OSError:
+        return ''
+
+
+def running_driver():
+    """os-xgs-npu's driver: {'name', 'state', 'release', 'waiting'}, or None where it is not installed.
+
+    The kernel takes the driver when the firewall starts. What an update brought therefore runs from the
+    next restart on, and until then the one before it does. 'state' is
+
+      running    the kernel has the driver of the release installed: installed before this boot, or by an
+                 update since whose driver came out the same byte for byte. An update keeps the sum of
+                 the module this boot loaded (DRIVER_LOADED), and XGS: Updates goes by the same;
+      old        it still has the one before: 'release' is that one's, '' where it is not known, and
+                 'waiting' the one installed;
+      installed  put there since the boot and by no update, so nothing says which one the kernel has:
+                 'release' is the one on the disk;
+      unloaded   the kernel has taken no driver.
+    """
+    installed = _json_file(os.path.join(DRIVER_SHARE, 'installed.json'))
+    # its installer writes the kernel a module was built for beside it, <module>.kernel
+    modules = [path[:-len('.kernel')] for path in sorted(glob.glob(os.path.join(DRIVER_MODULES, '*.ko.kernel')))]
+    modules = [path for path in modules if os.path.exists(path)]
+    if not installed or not modules:
+        return None
+
+    taken = {line.split()[-1] for line in _run(['/sbin/kldstat']).splitlines() if line.strip()}
+    loaded = [path for path in modules if os.path.basename(path) in taken]
+    module = (loaded or modules)[0]
+    release = _release(*(str(installed.get(name) or '') for name in ('commit', 'date', 'release')))
+    found = {'name': os.path.basename(module)[:-len('.ko')], 'state': 'running', 'release': release, 'waiting': ''}
+    if not loaded:
+        return dict(found, state='unloaded')
+
+    booted = boot_time()
+    if booted is None:
+        return dict(found, state='installed')
+    # Not by the module's age alone: OPNsense's update to a new kernel has the driver of the same release
+    # built for it before the restart.
+    if 0 < int(installed.get('installed_at') or 0) < booted:
+        return found
+    try:
+        if os.stat(module).st_mtime < booted:
+            return found
+        with open(module, 'rb') as handle:
+            now = hashlib.md5(handle.read()).hexdigest()
+    except OSError:
+        return dict(found, state='installed')
+    kept = _json_file(DRIVER_LOADED)
+    before = (kept.get('modules') or {}).get(module) if kept.get('boottime') == booted else None
+    if before is None:
+        return dict(found, state='installed')
+    if before == now:
+        return found
+    return dict(found, state='old', release=_release_before(booted), waiting=release)
 
 
 # ---------------------------------------------------------------------------
@@ -842,6 +935,32 @@ def temperature(width, height, options):
     return [cut(first, width), cut(second, width)]
 
 
+def versions(width, height, options):
+    """OPNsense's version, and the version of the kernel that runs."""
+    core = _run(['/usr/local/sbin/opnsense-version', '-v']).strip()
+    kernel = _sysctl('kern.osrelease').get('kern.osrelease', '')
+    if not core and not kernel:
+        return None
+
+    first = 'OPNsense %s' % (core or '?')
+    if len(first) > width:
+        first = 'OPN %s' % core
+    # 15.1-RELEASE-p8 as 15.1-p8: sixteen columns do not hold the word with its label
+    return [cut(first, width), cut('Kernel %s' % (kernel.replace('-RELEASE', '') or '?'), width)]
+
+
+def driver(width, height, options):
+    """The release of os-xgs-npu's driver that runs, and nothing at all where it is not installed."""
+    found = running_driver()
+    if found is None:
+        return None
+    if found['state'] == 'old':
+        # An update brought a newer one, and the restart it asks for has not been made yet.
+        return [cut('Old driver runs', width), cut(found['release'] or 'restart for new', width)]
+    first = 'Driver on disk' if found['state'] == 'installed' else 'Driver %s' % found['name']
+    return [cut(first, width), cut('not loaded' if found['state'] == 'unloaded' else found['release'], width)]
+
+
 def _bad_frames(ppm, width):
     """A port's rate of broken frames, with as many decimals as it needs.
 
@@ -935,6 +1054,8 @@ SCREENS = [
     ('throughput', 'Throughput', throughput),
     ('system', 'System', system),
     ('temperature', 'Temperature', temperature),
+    ('versions', 'Versions', versions),
+    ('driver', 'Driver', driver),
     ('ports', 'Ports', ports),
     ('message', 'Message', message),
 ]
@@ -1050,6 +1171,12 @@ def catalogue(width, height, options, only=None):
                 entry['source'] = ' | '.join(line for line in raw if line)
                 entry['note'] = 'the panel has no glyph for some of these characters'
 
+        if key == 'driver' and lines is not None:
+            # The release an update brought, which the page says runs from the next restart on.
+            waiting = (running_driver() or {}).get('waiting')
+            if waiting:
+                entry['waiting'] = waiting
+
         if lines is None:
             entry['reason'] = _absence(kind(key))
 
@@ -1071,6 +1198,8 @@ def _absence(key):
                 % LINKHEALTH_STATUS)
     if key == 'temperature':
         return 'this board reports no CPU temperature'
+    if key == 'driver':
+        return "os-xgs-npu's driver is not installed on this firewall"
     if key == 'message':
         return 'both lines of the message are empty'
     if key == 'throughput':
