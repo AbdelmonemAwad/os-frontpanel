@@ -22,8 +22,9 @@ line scrolls, how often the display is redrawn from scratch, and the bus
 delay to raise when characters go missing. The shipped screens are the
 hostname and LAN address, the WAN address and its gateway, throughput on
 a chosen interface, CPU, memory and uptime, the CPU temperature where a
-sensor exists, a two-line message of your own, and - only where Link Health
-happens to be installed - the worst port and its verdict.
+sensor exists, the versions of OPNsense and of the kernel, a two-line
+message of your own, and - only where os-xgs-npu or Link Health is there -
+the release of the driver that runs, and the worst port and its verdict.
 
 The keys are polled rather than volunteered, and not every panel answers.
 The page shows what the driver last reported, so a user on unknown
@@ -32,6 +33,19 @@ rotate on a timer whether the keys work or not.
 
 Plugin Changelog
 ================
+
+1.0.16
+
+* Two screens more: Versions, with the version of OPNsense and that of
+  the kernel that runs, and Driver, with the release of os-xgs-npu's
+  driver that runs, where that driver is installed. After an update that
+  brought a new driver, and until the restart it asks for, the screen
+  says "Old driver runs" over the release before it
+* Both are in the rotation from this update on, where it is still the
+  plugin's own. One whose screens you chose or put in order stays as it
+  is: the two are in the page's list to add
+* A button can be given either of the two, and the panel's menu has them
+  under System
 
 1.0.15
 
