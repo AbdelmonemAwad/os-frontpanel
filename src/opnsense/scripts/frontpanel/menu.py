@@ -39,7 +39,8 @@
     off the appliance): a main menu of lists the keys walk through, each entry
     either opening another list, showing two lines, or doing something.
 
-        System    date, uptime, processor and memory, load, disk, version,
+        System    date, uptime, processor and memory, load, disk, the versions
+                  of OPNsense and of the kernel, the driver's release,
                   temperature
         Network   every assigned interface with its address and link, the
                   default gateway
@@ -108,15 +109,6 @@ def _disk():
     return _lines('Disk /', '%d%% of %dG' % (round(used), round(total / 1e9)))
 
 
-def _version():
-    try:
-        out = subprocess.run(['/usr/local/sbin/opnsense-version', '-v'], capture_output=True,
-                             text=True, timeout=5).stdout.strip()
-    except (OSError, subprocess.SubprocessError):
-        out = ''
-    return _lines('OPNsense', out or 'unknown')
-
-
 def _interface(info):
     """An assigned interface: its name over its address, or why there is none."""
     def show():
@@ -166,9 +158,11 @@ def tree(options, width, order, ring=False):
         Item('CPU and memory', show=screen('system')),
         Item('Load average', show=_load),
         Item('Disk', show=_disk),
-        Item('Version', show=_version),
+        Item('Versions', show=screen('versions')),
         Item('Temperature', show=screen('temperature')),
     ]
+    if screens.running_driver() is not None:
+        system.insert(-1, Item('Driver', show=screen('driver')))
     if ring:
         system.append(Item('Align the text', act=('align',)))
 

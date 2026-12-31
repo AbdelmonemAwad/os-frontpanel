@@ -24,8 +24,9 @@
 # Front Panel for OPNsense
 
 A plugin that puts the firewall's own information on the **LCD built into the front of the
-appliance** — hostname and address, WAN state, throughput, CPU, memory, uptime, temperature — and
-gives the buttons beside it something to do.
+appliance** — hostname and address, WAN state, throughput, CPU, memory, uptime, temperature, and the
+versions of OPNsense, of the kernel and of the network driver it runs — and gives the buttons beside it
+something to do.
 
 **On a panel LCDproc can draw, this plugin writes no display code.** That is the first thing to say
 about it, because it decides everything else. LCDproc already speaks to panels like this one, and
@@ -239,6 +240,8 @@ order:
 | throughput | in and out on each interface you pick, one screen each, in the order picked |
 | system | CPU, memory, uptime |
 | temperature | the CPU sensor, on machines that have one, and under it the board's, or the processor's cores and threads |
+| versions | OPNsense's version, and under it the version of the kernel that runs |
+| driver | the release of os-xgs-npu's driver that runs — `Driver octep`, `1.0.0-beta.1` — **only where that driver is installed** |
 | ports | the worst port and its verdict — `PortA3 FAIL`, `3.8% bad frames` — **only when os-linkhealth is installed** |
 | message | two fixed lines you write yourself, one to a row |
 
@@ -264,6 +267,17 @@ neither disabled nor marked as down there. The gateway that comes with a WAN's l
 too, saved on that page or not. OPNsense measures a gateway only once it is saved there with **Disable
 Gateway Monitoring** not ticked; of one it does not measure the screen says `WAN unmonitored`, and never
 what another gateway does. `WAN no gateway` means that there is none at the moment.
+
+The **driver** screen names the release that runs, which is not always the one installed: the kernel takes
+the driver when the firewall starts, so an update that brought a new one leaves the one before it running
+until the restart. The screen says `Old driver runs` over that one's release then, and the preview on the
+page names the release that waits. An update whose driver is the same byte for byte needs no restart, and
+the screen has the new release at once. A build of a branch, which has no release, is named by its commit
+and its day.
+
+Both came with 1.0.16. A rotation that was still the plugin's own gets them by itself when the plugin is
+updated; one whose screens you chose or put in order stays as you made it, and they are in the list on the
+page to add.
 
 The **ports** screen is the only contact this plugin has with os-linkhealth, another plugin of the family: it
 reads `/var/db/linkhealth/status.json` if that file happens to exist, and the screen simply does not
@@ -332,7 +346,7 @@ lines, or doing something.
 
 | Main menu | What is in it |
 | --- | --- |
-| System | date and time, uptime, processor and memory, load average, disk, OPNsense version, temperature |
+| System | date and time, uptime, processor and memory, load average, disk, the versions of OPNsense and of the kernel, the driver's release where os-xgs-npu is installed, temperature |
 | Network | every assigned interface with its address or why it has none, the default gateway |
 | Screens | the rotation's screens - choosing one holds it on the panel |
 | Power | Reboot and Shutdown, when `panel_power` is on |

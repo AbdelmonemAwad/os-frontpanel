@@ -34,8 +34,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 SCRIPTS = os.path.join(ROOT, 'src', 'opnsense', 'scripts', 'frontpanel')
 os.environ['SELFCHECK_RECORD'] = ''     # nothing switched off by the self-check, wherever this runs
-MIGRATION = os.path.join(ROOT, 'src', 'opnsense', 'mvc', 'app', 'models', 'OPNsense', 'FrontPanel',
-                         'Migrations', 'M1_3_0.php')
+MIGRATIONS = os.path.join(ROOT, 'src', 'opnsense', 'mvc', 'app', 'models', 'OPNsense', 'FrontPanel', 'Migrations')
+MIGRATION = os.path.join(MIGRATIONS, 'M1_3_0.php')
+MODEL = os.path.join(os.path.dirname(MIGRATIONS), 'FrontPanel.xml')
 ENABLE = os.path.join(ROOT, 'install', 'enable.sh')
 failures = 0
 
@@ -184,6 +185,49 @@ if shutil.which('php'):
     check('migration: already an interface name', migrated('opt1'), '["opt1",""]')
 else:
     print('skip the migration: no php here')
+
+# --- the rotation saved before 1.4.0 -------------------------------------------------------------
+
+ROTATION = r'''<?php
+namespace OPNsense\Base { class BaseModelMigration {} }
+namespace {
+    require $argv[1];
+    $model = new stdClass();
+    $model->general = new stdClass();
+    $model->general->screens = $argv[2];
+    (new \OPNsense\FrontPanel\Migrations\M1_4_0())->run($model);
+    echo $model->general->screens;
+}
+'''
+DEFAULT = config.ET.parse(MODEL).getroot().findtext('items/general/screens/Default')
+WAS = 'identity,wan,throughput,system,temperature,ports,message'
+
+
+def rotation(saved_value):
+    folder = tempfile.mkdtemp()
+    try:
+        script = os.path.join(folder, 'rotation.php')
+        with open(script, 'w') as handle:
+            handle.write(ROTATION)
+        out = subprocess.run(['php', script, os.path.join(MIGRATIONS, 'M1_4_0.php'), saved_value],
+                             capture_output=True, text=True)
+        return out.stdout.strip() or out.stderr.strip()
+    finally:
+        shutil.rmtree(folder)
+
+
+check("the model's rotation and config.py's are one", config.DEFAULTS['screens'], DEFAULT)
+check('and every screen there is is in it', DEFAULT.split(','), [key for key, _, _ in screens.SCREENS])
+check('a button can be given each of them',
+      [node.tag for node in config.ET.parse(MODEL).getroot().find('items/buttons/button/target/OptionValues')],
+      DEFAULT.split(','))
+if shutil.which('php'):
+    check('the rotation as it came gets the two new screens', rotation(WAS), DEFAULT)
+    check('one the owner took a screen out of stays', rotation(WAS.replace(',message', '')), WAS.replace(',message', ''))
+    check('and one put in another order', rotation('wan,identity,throughput,system,temperature,ports,message'),
+          'wan,identity,throughput,system,temperature,ports,message')
+else:
+    print('skip the rotation: no php here')
 
 # The settings page's Save, as far as the throughput fields go: SettingsController's hook, run on a
 # stand-in for the framework's controller, with the model as two plain fields.

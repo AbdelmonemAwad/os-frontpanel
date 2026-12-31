@@ -11,7 +11,7 @@
 -->
 <model>
     <mount>//OPNsense/FrontPanel</mount>
-    <version>1.3.0</version>
+    <version>1.4.0</version>
     <description>Front panel</description>
     <items>
         <!--
@@ -197,12 +197,15 @@
                 The names are the keys screens.py dispatches on, and the mask holds the field to
                 them one entry at a time: a name that is not one of these draws nothing, and a
                 rotation with a silent gap in it is a thing nobody would think to look for.
+
+                versions and driver came with 1.4.0. A list saved before it was the default of the
+                time, or one the owner made: Migrations/M1_4_0.php adds the two to the first alone.
             -->
             <screens type="CSVListField">
                 <Required>Y</Required>
-                <Default>identity,wan,throughput,system,temperature,ports,message</Default>
+                <Default>identity,wan,throughput,system,temperature,versions,driver,ports,message</Default>
                 <MaskPerItem>Y</MaskPerItem>
-                <Mask>/^(identity|wan|throughput|system|temperature|ports|message)$/</Mask>
+                <Mask>/^(identity|wan|throughput|system|temperature|versions|driver|ports|message)$/</Mask>
                 <ValidationMessage>Choose screens from the list; that is not one of them.</ValidationMessage>
             </screens>
             <!--
@@ -332,6 +335,8 @@
                         <throughput>Throughput</throughput>
                         <system>System</system>
                         <temperature>Temperature</temperature>
+                        <versions>Versions</versions>
+                        <driver>Driver</driver>
                         <ports>Ports</ports>
                         <message>Message</message>
                     </OptionValues>

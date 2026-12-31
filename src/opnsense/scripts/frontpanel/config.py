@@ -149,7 +149,7 @@ DEFAULTS = {
     'bus_delay': LIMITS['bus_delay'][2],
     'refresh_seconds': LIMITS['refresh_seconds'][2],
     'heartbeat': False,
-    'screens': 'identity,wan,throughput,system,temperature,ports,message',
+    'screens': 'identity,wan,throughput,system,temperature,versions,driver,ports,message',
     # The message screen's two lines, one to a row. The same defaults as the model's, and
     # read the same way: see message_lines() below.
     'message': 'NPUforge',
