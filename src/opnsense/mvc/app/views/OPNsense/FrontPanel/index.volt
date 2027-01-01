@@ -1746,6 +1746,17 @@
     .tab-pane th {
         unicode-bidi: plaintext;
         text-align: start;
+        /* at the side the page begins at, whatever letters the line begins with: on an Arabic page the
+           line under a serial port began at the far side of its cell */
+        text-align: -webkit-match-parent;
+        text-align: match-parent;
+    }
+
+    /* a form's row keeps the page's own direction. A field holds no letter to take one from, so its line ran
+       from left to right, and a field wider than its column covered its own name on an Arabic page instead of
+       running on into the empty column behind it */
+    .tab-pane tr[id^="row_"] > td {
+        unicode-bidi: isolate;
     }
 
     .fp-alert {

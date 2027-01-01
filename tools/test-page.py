@@ -217,6 +217,11 @@ check('and so for a call that failed', [keys(), $('#fp-align').own.shown], [NONE
 again(good);
 check('the next answer is shown again', ports().indexOf('/dev/cuau1') === 0, true);
 
+/* ---- a line's own direction, and the side it begins at ---- */
+check('a line of its own direction begins at the side the page begins at, and a form\'s row keeps the page\'s direction (#94)',
+    [/unicode-bidi: plaintext;\s+text-align: start;\s+(\/\*[^*]*\*\/\s+)?text-align: -webkit-match-parent;\s+text-align: match-parent;/.test(page),
+        /\.tab-pane tr\[id\^="row_"\] > td \{\s+unicode-bidi: isolate;/.test(page)], [true, true]);
+
 /* ---- the preview ---- */
 const preview = function (value) {
     fire('#previewRefreshAct', 'click', '');
