@@ -136,7 +136,9 @@ function $(what) {
         return what && what.own ? what : element();
     }
     if (what.charAt(0) === '<') {
-        return element();
+        const made = element();
+        made.own.tag = what.slice(1).split(/[\s\/>]/)[0].toLowerCase();
+        return made;
     }
     if (!known[what]) {
         known[what] = element();
@@ -292,6 +294,19 @@ open();
 answer(BUTTONS, {});
 check('a look that fails while the codes are learned: what is to be done stays', [learning, said()],
     ['Watch the panel: it names each key in turn.', 'Watch the panel: it names each key in turn.']);
+
+/* ---- the summary cards, in a right-to-left page ---- */
+$('#frontpanel\\.general\\.driver').val('hd44780');
+$('#frontpanel\\.general\\.size').val('16x2');
+$('#frontpanel\\.general\\.device').val('/dev/cuau1');
+fire('#previewRefreshAct', 'click', '');
+answer(PREVIEW, {'status': 'ok', 'width': 16, 'height': 2, 'screens': []});
+const cardNodes = $('#fp-cards').own.kids;
+const panelCard = cardNodes.find(function (card) { return read(card.own.kids[1]) === 'Panel'; });
+const subNode = panelCard ? panelCard.own.kids[3] : null;
+check('a card\'s second line holds the device path in a bdi element',
+    [read(subNode), subNode && subNode.own.kids.length === 1 ? subNode.own.kids[0].own.tag : null],
+    ['/dev/cuau1', 'bdi']);
 
 console.log(failures ? failures + ' failed' : 'all passed');
 process.exit(failures ? 1 : 0);
