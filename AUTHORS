@@ -1,0 +1,13 @@
+Abdelmonem Awad <eg2@live.com>
+
+Developer of os-frontpanel, and author of everything in this repository but the contributions listed
+below: the plugin, its tools and its documentation. The copyright is his and the licence is in
+LICENSE. A contribution from anyone else is taken on the terms in CONTRIBUTING.md: its author keeps
+their own copyright and gives the copyright holder the right to use, change, relicense and
+distribute it.
+
+Contributors
+
+- Beehtrix (https://github.com/Beehtrix): a device's path that an Arabic page showed with its first
+  stroke at the other end, in src/opnsense/mvc/app/views/OPNsense/FrontPanel/index.volt, with its
+  test in tools/test-page.py (#95, merged 2027-01-01), for issue #93.

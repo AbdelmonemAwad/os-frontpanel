@@ -59,7 +59,7 @@ matters. The hardware table ships with **three confirmed entries**, the XG 330 r
 3300's and the XGS 3100's, and
 [Other appliances](#other-appliances) says what that means for yours.
 
-<p align="center"><b>Contents:</b> <a href="#the-screen-that-said-sophos-for-months">The screen that said SOPHOS for months</a> &middot; <a href="#what-you-need">What you need</a> &middot; <a href="#nothing-runs-until-you-turn-it-on">Nothing runs until you turn it on</a> &middot; <a href="#the-page">The page</a> &middot; <a href="#settings-and-the-speeds">Settings, and the speeds</a> &middot; <a href="#screens">Screens</a> &middot; <a href="#the-keys">The keys</a> &middot; <a href="#the-buttons-and-the-menu">The buttons and the menu</a> &middot; <a href="#other-appliances">Other appliances</a> &middot; <a href="#installation">Installation</a> &middot; <a href="#how-it-works">How it works</a> &middot; <a href="#the-gui-in-arabic">The GUI in Arabic</a> &middot; <a href="#what-it-does-not-do">What it does not do</a> &middot; <a href="#in-the-xgs-image">In the XGS image</a> &middot; <a href="#updates">Updates</a> &middot; <a href="#license">License</a></p>
+<p align="center"><b>Contents:</b> <a href="#the-screen-that-said-sophos-for-months">The screen that said SOPHOS for months</a> &middot; <a href="#what-you-need">What you need</a> &middot; <a href="#nothing-runs-until-you-turn-it-on">Nothing runs until you turn it on</a> &middot; <a href="#the-page">The page</a> &middot; <a href="#settings-and-the-speeds">Settings, and the speeds</a> &middot; <a href="#screens">Screens</a> &middot; <a href="#the-keys">The keys</a> &middot; <a href="#the-buttons-and-the-menu">The buttons and the menu</a> &middot; <a href="#other-appliances">Other appliances</a> &middot; <a href="#installation">Installation</a> &middot; <a href="#how-it-works">How it works</a> &middot; <a href="#the-gui-in-arabic">The GUI in Arabic</a> &middot; <a href="#what-it-does-not-do">What it does not do</a> &middot; <a href="#in-the-xgs-image">In the XGS image</a> &middot; <a href="#updates">Updates</a> &middot; <a href="#contributors">Contributors</a> &middot; <a href="#license">License</a></p>
 
 ## The screen that said SOPHOS for months
 
@@ -748,6 +748,23 @@ last one is `/var/db/os-frontpanel/selfcheck.json`. It cannot see what no file a
 behaves with real traffic.
 
 <!-- selfcheck: end -->
+
+## Contributors
+
+<picture>
+  <source media="(min-width: 641px) and (prefers-color-scheme: dark)" srcset="docs/images/readme/contributors-dark.svg">
+  <source media="(min-width: 641px) and (prefers-color-scheme: light)" srcset="docs/images/readme/contributors-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/contributors-narrow-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/images/readme/contributors-narrow-light.svg">
+  <img src="docs/images/readme/contributors-light.svg" alt="os-frontpanel contributors: Abdelmonem Awad, developer; Beehtrix, contributor since January 2027" width="100%">
+</picture>
+
+<p align="center"><a href="https://github.com/AbdelmonemAwad"><b>Abdelmonem Awad</b></a> &middot; <a href="https://github.com/Beehtrix"><b>Beehtrix</b></a> (<a href="https://github.com/AbdelmonemAwad/os-frontpanel/pull/95">#95</a>)</p>
+
+What each wrote, file by file, is in [AUTHORS](AUTHORS). A fix, a test, or what the display of an
+appliance of your own shows: each is a contribution. [CONTRIBUTING.md](CONTRIBUTING.md) says how a
+change is made and on what terms it is taken, and everyone who works on the project is among
+[os-xgs-npu's contributors](https://github.com/AbdelmonemAwad/os-xgs-npu#contributors).
 
 ## License
 
