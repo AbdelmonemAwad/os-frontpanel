@@ -36,10 +36,16 @@ Plugin Changelog
 
 1.0.17
 
-* fix(page): isolate the second card line so device paths read correctly
-  in RTL
-* On an Arabic page a field no longer covers its own name in a narrow
-  window (#94)
+* With the interface in Arabic the Panel card shows the panel's device
+  as /dev/cuau1. It read dev/cuau1/ (#93). By Beehtrix, the first change
+  to this plugin from outside
+* With the interface in Arabic a field of the Settings tab no longer
+  covers the end of its own name in a window of about 1,000 pixels, and
+  on the Diagnostics tab the line under a serial port begins under the
+  port (#94)
+* The folder of the menu entry can be read by every user after an
+  install from a page too. A web GUI that runs as another user than root
+  would not have shown the entry
 
 1.0.16
 

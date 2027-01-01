@@ -52,8 +52,8 @@ the plugin's screen client opens the serial port and writes the panel itself
 Tested on OPNsense 26.7.4_1 / FreeBSD 15.1, on one machine: an ex-Sophos XG 330 rev 2 whose front
 panel is 16×2 characters with four keys, on the second of its two serial ports - and since
 2026-10-02 on an XGS 3300 too, which runs it on OPNsense 26.7.8_1 (2026-10-31). The latest
-release, 1.0.16, was tried on the second XGS 3300 on 2026-12-31, whose panel the plugin draws itself
-([its notes](https://github.com/AbdelmonemAwad/os-frontpanel/releases/tag/v1.0.16)). Everything below
+release, 1.0.17, was tried on the second XGS 3300 on 2027-01-01, whose panel the plugin draws itself
+([its notes](https://github.com/AbdelmonemAwad/os-frontpanel/releases/tag/v1.0.17)). Everything below
 that says **measured here** was measured on the XG 330; everything else is marked where it
 matters. The hardware table ships with **three confirmed entries**, the XG 330 rev 2's, the XGS
 3300's and the XGS 3100's, and
