@@ -34,6 +34,13 @@ rotate on a timer whether the keys work or not.
 Plugin Changelog
 ================
 
+1.0.17
+
+* fix(page): isolate the second card line so device paths read correctly
+  in RTL
+* On an Arabic page a field no longer covers its own name in a narrow
+  window (#94)
+
 1.0.16
 
 * Two screens more: Versions, with the version of OPNsense and that of
