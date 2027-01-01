@@ -598,7 +598,7 @@
                 .append($('<i class="fa"/>').addClass(icon))
                 .append($('<div class="k"/>').text(key))
                 .append($('<div class="v"/>').text(value))
-                .append($('<div class="s"/>').text(sub || ' '));
+                .append($('<div class="s"/>').append($('<bdi/>').text(sub || ' ')));
         }
 
         function draw_cards() {
