@@ -1574,7 +1574,8 @@
             set: '/api/frontpanel/settings/set_button/',
             add: '/api/frontpanel/settings/add_button/',
             del: '/api/frontpanel/settings/del_button/',
-            toggle: '/api/frontpanel/settings/toggle_button/'
+            toggle: '/api/frontpanel/settings/toggle_button/',
+            options: { responsive: true }
         });
 
         function reload_buttons() {
@@ -2152,11 +2153,11 @@
         margin-inline-end: 6px;
         margin-bottom: 4px;
     }
-    @media (min-width: 768px) {
-        #buttons .tabulator-tableholder {
-            overflow-x: hidden;
-        }
-    }
+    /* A theme's line of one pixel beside a grid's rows makes them wider than the grid, and a bar stood under each
+       table: without that line a bar is there when a column is out of view, and it leads to it. */
+    .tabulator .tabulator-tableholder, .tabulator .tabulator-tableholder .tabulator-table { border-left-width: 0; border-right-width: 0; }
+    /* a title of two words takes two lines; a word is never parted */
+    .tabulator .tabulator-header .tabulator-col .tabulator-col-content .tabulator-col-title { white-space: normal; word-break: normal; }
 </style>
 
 <div class="fp-cards" id="fp-cards"></div>
