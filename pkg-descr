@@ -34,6 +34,14 @@ rotate on a timer whether the keys work or not.
 Plugin Changelog
 ================
 
+1.0.18
+
+* In a window of 1280 pixels, as on many laptops, every column of the
+  tables can be reached: where one is out of view, a bar under the table
+  leads to it. That bar was missing. A value, or the name of a column,
+  that is longer than its column goes on in a second line and is no
+  longer cut (AbdelmonemAwad/os-xgs-npu#1661)
+
 1.0.17
 
 * With the interface in Arabic the Panel card shows the panel's device
