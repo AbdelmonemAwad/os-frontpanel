@@ -65,6 +65,19 @@ matters. The hardware table ships with **three confirmed entries**, the XG 330 r
 
 <p align="center"><b>Contents:</b> <a href="#the-screen-that-said-sophos-for-months">The screen that said SOPHOS for months</a> &middot; <a href="#what-you-need">What you need</a> &middot; <a href="#nothing-runs-until-you-turn-it-on">Nothing runs until you turn it on</a> &middot; <a href="#the-page">The page</a> &middot; <a href="#settings-and-the-speeds">Settings, and the speeds</a> &middot; <a href="#screens">Screens</a> &middot; <a href="#the-keys">The keys</a> &middot; <a href="#the-buttons-and-the-menu">The buttons and the menu</a> &middot; <a href="#other-appliances">Other appliances</a> &middot; <a href="#installation">Installation</a> &middot; <a href="#how-it-works">How it works</a> &middot; <a href="#the-gui-in-arabic">The GUI in Arabic</a> &middot; <a href="#what-it-does-not-do">What it does not do</a> &middot; <a href="#in-the-xgs-image">In the XGS image</a> &middot; <a href="#updates">Updates</a> &middot; <a href="#contributors">Contributors</a> &middot; <a href="#license">License</a></p>
 
+<p>
+<a href="https://npuforge.org/docs/manual/front-panel/"><picture>
+  <source media="(min-width: 641px) and (prefers-color-scheme: dark)" srcset="https://npuforge.org/readme/tour/os-frontpanel-dark.svg">
+  <source media="(min-width: 641px) and (prefers-color-scheme: light)" srcset="https://npuforge.org/readme/tour/os-frontpanel-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="https://npuforge.org/readme/tour/os-frontpanel-narrow-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://npuforge.org/readme/tour/os-frontpanel-narrow-light.svg">
+  <img src="https://npuforge.org/readme/tour/os-frontpanel-light.svg" alt="XGS: Front Panel in OPNsense on an XGS 3300, one tab after the other, and under each page what was measured: 36 drivers for displays are offered, and the settings of the panels that somebody has confirmed; 4 of 4 keys of the XGS 3300 known by the letter each of them sends when it is pressed; 40 characters are written at once: the panel’s two rows are one ring to it, found by three test pictures; 2 of 3 key presses were lost while a serial panel was drawn anew every few seconds; none while it stood still." width="100%">
+</picture></a>
+</p>
+
+**Its page** on the second XGS 3300, one tab after the other, and under each what was measured. What each part of it
+does, step by step: [the user guide](https://npuforge.org/docs/manual/front-panel/).
+
 ## The screen that said SOPHOS for months
 
 This appliance ran the vendor's firmware before it ran OPNsense. On the day OPNsense was installed, the
