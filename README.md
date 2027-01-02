@@ -28,6 +28,10 @@ appliance** — hostname and address, WAN state, throughput, CPU, memory, uptime
 versions of OPNsense, of the kernel and of the network driver it runs — and gives the buttons beside it
 something to do.
 
+**How to use its page**, tab by tab, with pictures and what each value means:
+[the user guide](https://npuforge.org/docs/manual/front-panel/), and
+[the same in Arabic](https://npuforge.org/ar/manual/front-panel/).
+
 **On a panel LCDproc can draw, this plugin writes no display code.** That is the first thing to say
 about it, because it decides everything else. LCDproc already speaks to panels like this one, and
 OPNsense already carries LCDproc in its own repository. What was missing was never a driver. It was the part that decides
