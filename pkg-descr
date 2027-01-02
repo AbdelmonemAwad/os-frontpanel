@@ -34,6 +34,11 @@ rotate on a timer whether the keys work or not.
 Plugin Changelog
 ================
 
+1.0.18
+
+* Every column of the tables can be reached in a window of 1280 pixels,
+  and no word in them is cut
+
 1.0.17
 
 * With the interface in Arabic the Panel card shows the panel's device
